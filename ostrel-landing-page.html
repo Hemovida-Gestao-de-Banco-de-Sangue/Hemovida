@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#e4e0d1">
+    <title>ostrel. — Emovida</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            font-size: min(100vw / 143.2, 100vh / 86);
+            --beige: #e4e0d1;
+            --ink: #1b1613;
+            --taupe: #8f8279;
+            --muted: #8a857a;
+            --maroon: #7b3237;
+            --oxblood: #2e1816;
+            --cream: #efe6d8;
+            --wire: #cfcabb;
+            --mono: "JetBrains Mono", monospace;
+            --sans: "Inter Tight", sans-serif
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            background: var(--oxblood);
+            font-family: var(--sans);
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased
+        }
+
+        button {
+            font: inherit;
+            border: 0;
+            cursor: pointer
+        }
+
+        .hero {
+            height: 100vh;
+            min-height: 86rem;
+            position: relative;
+            overflow: hidden;
+            perspective: 140rem;
+            background: var(--beige);
+            isolation: isolate
+        }
+
+        .wires {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: visible
+        }
+
+        .wires path {
+            fill: none;
+            stroke: var(--wire);
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .wires .pulse {
+            stroke: #b98a55;
+            stroke-width: 2;
+            stroke-dasharray: 60 1200;
+            stroke-linecap: round;
+            opacity: .75;
+            animation: travel 8s linear infinite
+        }
+
+        .wires .p2 {
+            animation-duration: 7s;
+            animation-delay: -3s
+        }
+
+        .wires .p3 {
+            animation-duration: 9s;
+            animation-delay: -5s
+        }
+
+        .wires .p4 {
+            animation-duration: 11s;
+            animation-delay: -7s
+        }
+
+        @keyframes travel {
+            to {
+                stroke-dashoffset: -1260
+            }
+        }
+
+        .nav {
+            position: absolute;
+            top: 1.4rem;
+            left: 1.4rem;
+            right: 1.4rem;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start
+        }
+
+        .brandbar {
+            height: 4.7rem;
+            width: 25rem;
+            background: linear-gradient(90deg, #dedacb, #cfcaba);
+            display: flex;
+            align-items: center;
+            padding: 0 .35rem 0 .7rem;
+            gap: .8rem;
+            position: relative
+        }
+
+        .brandmark {
+            width: 2.6rem;
+            height: 2.6rem;
+            background: #211a17;
+            border-radius: .45rem;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-size: 2rem;
+            line-height: 1
+        }
+
+        .brandname {
+            font-size: 1.75rem;
+            font-weight: 500;
+            letter-spacing: -.03em
+        }
+
+        .menu {
+            margin-left: auto;
+            width: 4rem;
+            height: 4rem;
+            background: #3a1a1a;
+            display: grid;
+            align-content: center;
+            justify-items: center;
+            gap: .55rem
+        }
+
+        .menu span {
+            width: 1.9rem;
+            height: 1px;
+            background: var(--cream);
+            transition: transform .3s
+        }
+
+        .menu[aria-expanded=true] span:first-child {
+            transform: translateY(.3rem) rotate(45deg)
+        }
+
+        .menu[aria-expanded=true] span:last-child {
+            transform: translateY(-.3rem) rotate(-45deg)
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 4.7rem;
+            left: 0;
+            width: 100%;
+            background: #3a1a1a;
+            color: var(--cream);
+            clip-path: inset(0 0 100%);
+            transition: clip-path .45s;
+            pointer-events: none
+        }
+
+        .dropdown.open {
+            clip-path: inset(0);
+            pointer-events: auto
+        }
+
+        .dropdown a {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            color: inherit;
+            text-decoration: none;
+            font-size: 1.35rem
+        }
+
+        .dropdown a:hover {
+            background: #52262a
+        }
+
+        .dropdown small {
+            font: .85rem var(--mono);
+            opacity: .5
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 1rem
+        }
+
+        .square-btn {
+            height: 4.7rem;
+            padding: 0 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            font-weight: 500;
+            transition: transform .2s, background .2s, color .2s
+        }
+
+        .square-btn:hover {
+            transform: translateY(-.2rem)
+        }
+
+        .login {
+            background: var(--maroon);
+            color: var(--cream)
+        }
+
+        .signup,
+        .white {
+            background: #fff;
+            color: var(--ink)
+        }
+
+        .signup:hover,
+        .white:hover {
+            background: var(--ink);
+            color: #fff
+        }
+
+        .headline {
+            position: absolute;
+            top: 9rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(70rem, 90vw);
+            text-align: center;
+            z-index: 4
+        }
+
+        .investor {
+            display: inline-flex;
+            align-items: center;
+            gap: .55rem;
+            font-size: 1.65rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem
+        }
+
+        .investor b {
+            display: grid;
+            place-items: center;
+            width: 1.6rem;
+            height: 1.6rem;
+            background: #f26a2c;
+            color: white;
+            font-size: 1.15rem
+        }
+
+        .headline h1 {
+            font-size: 6.3rem;
+            line-height: .96;
+            letter-spacing: -.065em;
+            font-weight: 400;
+            margin: 0
+        }
+
+        .headline h1 span {
+            display: inline-block;
+            animation: rise 1s cubic-bezier(.2, .8, .2, 1) both
+        }
+
+        .headline h1 span:nth-child(2) {
+            animation-delay: .08s
+        }
+
+        .headline .taupe {
+            color: var(--taupe)
+        }
+
+        @keyframes rise {
+            from {
+                transform: translateY(110%)
+            }
+
+            to {
+                transform: translateY(0)
+            }
+        }
+
+        .headline p {
+            font-size: 1.75rem;
+            line-height: 1.42;
+            color: var(--muted);
+            max-width: 38rem;
+            margin: 1.8rem auto 1.7rem
+        }
+
+        .cta {
+            display: flex;
+            justify-content: center;
+            gap: 1.2rem
+        }
+
+        .cta .square-btn {
+            height: 5.4rem;
+            font-size: 1.5rem;
+            padding: 0 2rem
+        }
+
+        .primary {
+            background: var(--maroon);
+            color: var(--cream)
+        }
+
+        .primary:hover,
+        .login:hover {
+            background: #8d3b41
+        }
+
+        .hand-wrap {
+            position: absolute;
+            width: 42rem;
+            height: 56rem;
+            left: calc(50% - 20.2rem);
+            bottom: -7.5rem;
+            z-index: 3;
+            pointer-events: none;
+            transform-style: preserve-3d;
+            will-change: transform
+        }
+
+        .hand-wrap canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain
+        }
+
+        .hand-wrap video {
+            display: none
+        }
+
+        .chips {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1
+        }
+
+        .chip {
+            position: absolute;
+            background: #dcd8c8;
+            border: 1px solid #d1ccbc;
+            border-radius: .6rem;
+            box-shadow: 0 .2rem .5rem #6e60401c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .24rem;
+            padding: .35rem
+        }
+
+        .chip i {
+            width: .22rem;
+            height: .22rem;
+            border-radius: 50%;
+            background: #a7a18f
+        }
+
+        .c1 {
+            left: calc(50% - 64rem);
+            top: 30.5rem;
+            width: 2.7rem;
+            height: 2.7rem
+        }
+
+        .c2 {
+            left: calc(50% - 61.4rem);
+            top: 43.2rem;
+            width: 2.2rem;
+            height: 4.2rem;
+            flex-direction: column
+        }
+
+        .c3 {
+            left: calc(50% - 34.2rem);
+            top: 44.1rem;
+            width: 5.2rem;
+            height: 2.3rem
+        }
+
+        .c4 {
+            left: calc(50% + 29rem);
+            top: 44.1rem;
+            width: 4.6rem;
+            height: 2.3rem
+        }
+
+        .c5 {
+            left: calc(50% + 57rem);
+            top: 44.1rem;
+            width: 5.6rem;
+            height: 2.3rem
+        }
+
+        .c6 {
+            left: calc(50% - 62.5rem);
+            top: 60.6rem;
+            width: 5.2rem;
+            height: 2.5rem
+        }
+
+        .c7 {
+            left: calc(50% + 60.4rem);
+            top: 30.5rem;
+            width: 2.7rem;
+            height: 2.7rem;
+            border-radius: 50%
+        }
+
+        .c8 {
+            left: calc(50% + 57.4rem);
+            top: 60.6rem;
+            width: 3.2rem;
+            height: 3.2rem
+        }
+
+        .node {
+            position: absolute;
+            left: calc(50% + 46.1rem);
+            top: 36.3rem;
+            width: 6rem;
+            height: 6rem;
+            border-radius: 1.3rem;
+            background: linear-gradient(160deg, #f1eee2, #dedacb);
+            box-shadow: 0 1.2rem 2.2rem #46371e33, inset 0 1px #fff;
+            display: grid;
+            place-items: center;
+            z-index: 2;
+            transform: translateZ(2rem);
+            font-size: 3.2rem;
+            color: #1b1613
+        }
+
+        .asterisk {
+            font-family: var(--sans);
+            line-height: 1
+        }
+
+        .info {
+            position: absolute;
+            left: 2.4rem;
+            bottom: 2.6rem;
+            width: 51rem;
+            z-index: 5
+        }
+
+        .info-tag {
+            font: 1rem var(--mono);
+            color: #77726a
+        }
+
+        .info p {
+            font-size: 3rem;
+            line-height: 1.075;
+            letter-spacing: -.05em;
+            margin: 3.4rem 0 0;
+            max-width: 49rem
+        }
+
+        .info p span {
+            color: #8d887e
+        }
+
+        .cards {
+            position: absolute;
+            right: 2rem;
+            bottom: 1.3rem;
+            display: flex;
+            gap: .9rem;
+            z-index: 6;
+            perspective: 90rem
+        }
+
+        .finance-card {
+            position: relative;
+            width: 27.5rem;
+            height: 19.6rem;
+            background: #351b1b;
+            color: #f3ebe3;
+            padding: 1.25rem;
+            box-shadow: 0 1.6rem 3rem #280f0a38;
+            transform-style: preserve-3d;
+            transition: transform .18s;
+            overflow: hidden
+        }
+
+        .finance-card:after {
+            content: "";
+            position: absolute;
+            inset: -30%;
+            pointer-events: none;
+            background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 225, 190, .09), transparent 28%)
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .card-title {
+            font-size: .92rem;
+            font-weight: 500
+        }
+
+        .card-date {
+            font: .68rem var(--mono);
+            color: #a8958d;
+            margin-top: .35rem
+        }
+
+        .card-tools {
+            display: flex;
+            gap: .35rem;
+            align-items: center
+        }
+
+        .tool {
+            height: 1.75rem;
+            min-width: 1.75rem;
+            display: grid;
+            place-items: center;
+            background: #efe6d8;
+            color: #351b1b;
+            font-size: .75rem;
+            padding: 0 .35rem
+        }
+
+        .tool.dark {
+            background: #7b3237;
+            color: #fff
+        }
+
+        .tool.pill {
+            border-radius: 2rem;
+            font: .6rem var(--mono);
+            padding: 0 .6rem
+        }
+
+        .amount {
+            font-size: 1.85rem;
+            margin-top: 1rem;
+            letter-spacing: -.04em
+        }
+
+        .growth {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            background: #7b3237;
+            color: #fff;
+            padding: .25rem .45rem;
+            font: .58rem var(--mono);
+            margin-top: .35rem
+        }
+
+        .growth em {
+            font-style: normal;
+            font-family: var(--sans);
+            color: #d7c5bb
+        }
+
+        .card-bottom {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: absolute;
+            bottom: 1.05rem;
+            left: 1.25rem;
+            right: 1rem
+        }
+
+        .donut {
+            width: 6.8rem;
+            height: 6.8rem;
+            flex: none;
+            transform: rotate(-90deg)
+        }
+
+        .donut circle {
+            fill: none;
+            stroke: #efe6d8;
+            stroke-width: 11
+        }
+
+        .donut .arc {
+            stroke: #8d8784;
+            stroke-dasharray: 150 220;
+            stroke-dashoffset: 220;
+            animation: donut 1.6s .5s ease-out forwards
+        }
+
+        @keyframes donut {
+            to {
+                stroke-dashoffset: 70
+            }
+        }
+
+        .legend {
+            font-size: .62rem;
+            color: #cbbcb3;
+            line-height: 1.75
+        }
+
+        .legend div {
+            white-space: nowrap
+        }
+
+        .legend i {
+            display: inline-block;
+            width: .35rem;
+            height: .35rem;
+            border-radius: 50%;
+            background: #efe6d8;
+            margin-right: .35rem
+        }
+
+        .about {
+            background: var(--oxblood);
+            color: var(--cream);
+            padding: 10rem 8vw 0;
+            text-align: center;
+            overflow: hidden
+        }
+
+        .about-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .6rem;
+            border: 1px solid #efe6d826;
+            border-radius: 2rem;
+            padding: .55rem 1rem;
+            font-size: 1.3rem;
+            font-weight: 500
+        }
+
+        .about-statement {
+            max-width: 88rem;
+            margin: 6.4rem auto 0;
+            font-size: 5.75rem;
+            line-height: 1.04;
+            letter-spacing: -.055em;
+            text-align: left
+        }
+
+        .about-statement .word {
+            color: #8b7b75;
+            transition: color .35s
+        }
+
+        .about-statement .word.lit {
+            color: var(--cream)
+        }
+
+        .tiles {
+            display: inline-flex;
+            vertical-align: middle;
+            margin: 0 .25em;
+            position: relative;
+            gap: 0
+        }
+
+        .tiles i {
+            font-style: normal;
+            width: .66em;
+            height: .66em;
+            border-radius: .16em;
+            display: grid;
+            place-items: center;
+            font-size: .7em;
+            line-height: 1;
+            color: #fff;
+            background: #3b3432;
+            transition: transform .3s
+        }
+
+        .tiles i:nth-child(2) {
+            background: #8c8683;
+            margin-left: -.12em
+        }
+
+        .tiles i:nth-child(3) {
+            background: var(--cream);
+            color: #2e1816;
+            margin-left: -.12em
+        }
+
+        .tiles:hover i:first-child {
+            transform: translateX(-.14em) rotate(-12deg)
+        }
+
+        .tiles:hover i:last-child {
+            transform: translateX(.14em) rotate(12deg)
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            margin: 13rem auto 0;
+            max-width: 110rem;
+            border-top: 1px solid #efe6d873;
+            border-bottom: 1px solid #efe6d873
+        }
+
+        .stat {
+            padding: 3.5rem 1rem 4rem
+        }
+
+        .stat+.stat {
+            border-left: 1px solid #efe6d873
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 5.2rem;
+            letter-spacing: -.05em;
+            font-weight: 400;
+            font-variant-numeric: tabular-nums
+        }
+
+        .stat span {
+            display: block;
+            color: #b9aaa2;
+            font-size: 2.15rem;
+            margin-top: .5rem
+        }
+
+        .bronze {
+            height: 26rem;
+            margin: 17rem -8vw 0;
+            border-radius: 1.6rem 1.6rem 0 0;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(100deg, #6a4a37, #3a211c 23%, #3d241e 43%, #8d7458 60%, #d8c7a4 73%, #9c8463 86%, #b9a583);
+        }
+
+        .bronze:before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #1c0e0d66, transparent 35%, transparent 70%, #1c0e0d66)
+        }
+
+        .bronze:after {
+            content: "";
+            position: absolute;
+            top: -60%;
+            left: var(--light, 50%);
+            width: 20%;
+            height: 220%;
+            transform: rotate(25deg);
+            filter: blur(2rem);
+            background: #fff4d366;
+            transition: left .2s
+        }
+
+        @media(max-width:760px) {
+            :root {
+                font-size: calc(100vw / 46)
+            }
+
+            .hero {
+                height: auto;
+                min-height: 0;
+                padding: 10rem 2rem 4rem;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                gap: 2rem
+            }
+
+            .nav {
+                top: 1rem;
+                left: 1rem;
+                right: 1rem
+            }
+
+            .brandbar {
+                width: 21rem
+            }
+
+            .nav-actions .square-btn {
+                display: none
+            }
+
+            .headline {
+                position: relative;
+                top: auto;
+                left: auto;
+                transform: none;
+                width: 100%;
+                order: 0;
+                margin-top: 2rem
+            }
+
+            .headline h1 {
+                font-size: 4.5rem
+            }
+
+            .headline p {
+                font-size: 1.6rem
+            }
+
+            .investor {
+                font-size: 1.3rem
+            }
+
+            .cta .square-btn {
+                height: 4.5rem;
+                font-size: 1.25rem;
+                padding: 0 1.2rem
+            }
+
+            .hand-wrap {
+                position: relative;
+                left: auto;
+                bottom: auto;
+                width: min(100%, 34rem);
+                height: 43rem;
+                align-self: center;
+                order: 1;
+                margin: -2rem 0 -5rem
+            }
+
+            .chips,
+            .node {
+                display: none
+            }
+
+            .info {
+                position: relative;
+                left: auto;
+                bottom: auto;
+                width: 100%;
+                order: 2
+            }
+
+            .info p {
+                font-size: 2.4rem;
+                margin-top: 1.5rem
+            }
+
+            .cards {
+                position: relative;
+                right: auto;
+                bottom: auto;
+                order: 3;
+                flex-direction: column;
+                perspective: none
+            }
+
+            .finance-card {
+                width: 100%;
+                height: 20rem
+            }
+
+            .about {
+                padding: 7rem 2rem 0
+            }
+
+            .about-statement {
+                font-size: 3.4rem;
+                margin-top: 4rem
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+                margin-top: 7rem
+            }
+
+            .stat {
+                padding: 2.5rem 1rem;
+                text-align: left
+            }
+
+            .stat+.stat {
+                border-left: 0;
+                border-top: 1px solid #efe6d873
+            }
+
+            .stat strong {
+                font-size: 4.5rem
+            }
+
+            .stat span {
+                font-size: 1.7rem
+            }
+
+            .bronze {
+                margin: 8rem -2rem 0;
+                height: 18rem
+            }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+
+            *,
+            *:before,
+            *:after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important
+            }
+
+            .wires .pulse {
+                display: none
+            }
+
+            .headline h1 span {
+                transform: none
+            }
+
+            .hand-wrap {
+                transform: none !important
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <section class="hero" id="top">
+            <svg class="wires" viewBox="0 0 1432 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path d="M0 262H140V444H296" />
+                <path d="M0 318H280V860" />
+                <path d="M0 500H86V452H1136" />
+                <path d="M0 556H114V510H1300V564H1432" />
+                <path d="M0 618H120" />
+                <path d="M140 606V556H1280V622H1432" />
+                <path d="M1432 262H1290V444H1136" />
+                <path d="M1432 318H1152V860" />
+                <path d="M1340 452V500H1432" />
+                <path class="pulse" d="M0 262H140V444H296" />
+                <path class="pulse p2" d="M0 500H86V452H1136" />
+                <path class="pulse p3" d="M0 556H114V510H1300V564H1432" />
+                <path class="pulse p4" d="M1432 262H1290V444H1136" />
+            </svg>
+            <nav class="nav" aria-label="Main navigation">
+                <div class="brandbar">
+                    <div class="brandmark">✻</div><span class="brandname">ostrel.</span><button class="menu" id="menu"
+                        aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+                    <div class="dropdown" id="dropdown"><a href="#product">Product <small>01</small></a><a
+                            href="#automation">Automation <small>02</small></a><a href="#pricing">Pricing
+                            <small>03</small></a><a href="#customers">Customers <small>04</small></a></div>
+                </div>
+                <div class="nav-actions"><button class="square-btn login">Log in</button><button
+                        class="square-btn signup">Sign up</button></div>
+            </nav>
+            <div class="chips" aria-hidden="true">
+                <div class="chip c1"><i></i><i></i><i></i></div>
+                <div class="chip c2"><i></i><i></i><i></i></div>
+                <div class="chip c3"><i></i><i></i><i></i><i></i></div>
+                <div class="chip c4"><i></i><i></i><i></i></div>
+                <div class="chip c5"><i></i><i></i><i></i><i></i></div>
+                <div class="chip c6"><i></i><i></i><i></i><i></i></div>
+                <div class="chip c7"><i></i><i></i><i></i></div>
+                <div class="chip c8"><i></i><i></i><i></i></div>
+            </div>
+            <div class="node" aria-hidden="true"><span class="asterisk">✻</span></div>
+            <header class="headline">
+                <div class="investor">Backed by <b>F</b> Fernhollow</div>
+                <h1><span>Smarter <span class="taupe">Financial</span></span><br><span>Management</span></h1>
+                <p>Gain complete and confident control over each of your valuable assets with ease.</p>
+                <div class="cta"><button class="square-btn primary">Get started</button><button
+                        class="square-btn white">Request demo</button></div>
+            </header>
+            <div class="hand-wrap" id="handWrap"><canvas id="handCanvas" width="660" height="880"
+                    aria-label="Hand holding a sage-green finance device"></canvas><video id="handVideo" muted
+                    playsinline preload="auto" crossorigin="anonymous">
+                    <source
+                        src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261201_070502_bacae70d-69f5-465a-a251-724e51cef5d2.mp4"
+                        type="video/mp4">
+                </video></div>
+            <div class="info">
+                <div class="info-tag">✻ /Info/</div>
+                <p>Ostrel helps finance managers automate manual work, gain real-time visibility into <span>financial
+                        performance, and make faster, data-driven decisions with intelligent AI-powered
+                        automation.</span></p>
+            </div>
+            <div class="cards">
+                <article class="finance-card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Total Expenses</div>
+                            <div class="card-date">Feb 01, 2025 - Feb 05, 2025</div>
+                        </div>
+                        <div class="card-tools"><span class="tool">◷</span><span class="tool dark">▥</span><span
+                                class="tool dark pill">Total⌄</span></div>
+                    </div>
+                    <div class="amount">$ 678.23</div>
+                    <div class="growth">↗ 10.5% <em>from last month</em></div>
+                    <div class="card-bottom"><svg class="donut" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="35" />
+                            <circle class="arc" cx="50" cy="50" r="35" />
+                        </svg>
+                        <div class="legend">
+                            <div><i></i>All categories</div>
+                            <div><i></i>Dining &amp; Drinks&nbsp; $603.19</div>
+                            <div><i></i>Charity &amp; Donations&nbsp; $44.70</div>
+                            <div><i></i>Uncategorized&nbsp; $30.00</div>
+                        </div>
+                    </div>
+                </article>
+                <article class="finance-card">
+                    <div class="card-head">
+                        <div>
+                            <div class="card-title">Total Income</div>
+                            <div class="card-date">Feb 01, 2025 - Feb 05, 2025</div>
+                        </div>
+                        <div class="card-tools"><span class="tool">◷</span><span class="tool dark">▥</span><span
+                                class="tool dark pill">Total⌄</span></div>
+                    </div>
+                    <div class="amount">$ 15,000.00</div>
+                    <div class="growth">↗ 9.5%</div>
+                    <div class="card-bottom"><svg class="donut" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="35" />
+                            <circle class="arc" cx="50" cy="50" r="35" />
+                        </svg>
+                        <div class="legend">
+                            <div><i></i>All categories</div>
+                            <div><i></i>Salary &amp; Wages&nbsp; $7,000.00</div>
+                            <div><i></i>Freelance Income&nbsp; $7,300.00</div>
+                            <div><i></i>Uncategorized&nbsp; $700.00</div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+        <section class="about" id="about">
+            <div class="about-pill">✻ &nbsp; ABOUT US</div>
+            <p class="about-statement" id="statement">Ostrel <span class="tiles"><i>✻</i><i>✻</i><i>✻</i></span> helps
+                finance managers eliminate manual work, gain real-time visibility into financial performance, and make
+                faster, data-driven decisions through intelligent AI automation.</p>
+            <div class="stats" id="stats">
+                <div class="stat"><strong data-count="500" data-suffix="+">0</strong><span>Companies Optimizing</span>
+                </div>
+                <div class="stat"><strong data-count="80" data-suffix="%">0</strong><span>Faster Financial
+                        Reporting</span></div>
+                <div class="stat"><strong data-count="20" data-prefix="$" data-suffix="B+">0</strong><span>Financial
+                        Data Processed</span></div>
+            </div>
+            <div class="bronze" id="bronze" aria-hidden="true"></div>
+        </section>
+    </main>
+    <script>
+        (() => {
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const menu = document.getElementById('menu'), dropdown = document.getElementById('dropdown');
+            menu.addEventListener('click', () => { const open = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(open)); dropdown.classList.toggle('open', open) });
+            dropdown.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { menu.setAttribute('aria-expanded', 'false'); dropdown.classList.remove('open') }));
+            const canvas = document.getElementById('handCanvas'), ctx = canvas.getContext('2d'), video = document.getElementById('handVideo');
+            const still = new Image(); still.crossOrigin = 'anonymous'; still.src = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261201_070316_b451f241-844e-4014-9990-8d306472fdfd.png&w=900&q=90';
+            let frames = [], target = 0, current = 0, playing = false, lastMove = 0, px = .5, py = .5, raf = 0;
+            function drawKeyed(source) {
+                try {
+                    ctx.clearRect(0, 0, 660, 880); ctx.drawImage(source, 0, 0, 660, 880); const im = ctx.getImageData(0, 0, 660, 880), d = im.data;
+                    for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], diff = g - Math.max(r, b); let a = 1 - Math.max(0, Math.min(1, (diff - .10) / (.38 - .10))); a = a * a * (3 - 2 * a); const spill = Math.max(0, Math.min(1, (diff - .05) / (.16 - .05))); const max = Math.max(r, b); d[i + 1] = g * (1 - spill) + max * .96 * spill; d[i + 3] = Math.round(d[i + 3] * a) }
+                    ctx.putImageData(im, 0, 0)
+                } catch (e) { }
+            }
+            still.onload = () => { if (!frames.length) drawKeyed(still) };
+            function cacheFrames() {
+                if (reduced || !video.duration || !Number.isFinite(video.duration)) return; const step = .068; let t = 0; const grab = () => { if (t > video.duration) { playing = false; return } try { video.currentTime = Math.min(t, video.duration - .001) } catch (e) { } };
+                video.addEventListener('seeked', function onSeek() { if (!playing) return; const c = document.createElement('canvas'); c.width = 660; c.height = 880; const cctx = c.getContext('2d'); cctx.drawImage(video, 0, 0, 660, 880); const image = cctx.getImageData(0, 0, 660, 880), d = image.data; for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], diff = g - Math.max(r, b); let a = 1 - Math.max(0, Math.min(1, (diff - .10) / .28)); a = a * a * (3 - 2 * a); const spill = Math.max(0, Math.min(1, (diff - .05) / .11)); d[i + 1] = g * (1 - spill) + Math.max(r, b) * .96 * spill; d[i + 3] = Math.round(d[i + 3] * a) } cctx.putImageData(image, 0, 0); frames.push(c); t += step; grab() }); playing = true; grab()
+            }
+            video.addEventListener('loadedmetadata', () => { if (!reduced) { video.currentTime = 0; cacheFrames() } });
+            video.play().then(() => { video.pause(); video.currentTime = 0 }).catch(() => { });
+            function pointer(e) { const r = document.querySelector('.hero').getBoundingClientRect(); px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); lastMove = performance.now() }
+            document.addEventListener('pointermove', pointer); document.querySelector('.hero').addEventListener('pointerleave', () => { lastMove = 0 });
+            function animate(now) {
+                const idle = !lastMove || now - lastMove > 4000; const x = idle ? .5 + .34 * Math.sin(now / 1000 * .7) : px, y = idle ? .5 + .2 * Math.sin(now / 1000 * .45) : py; const desired = (Math.max(0, Math.min(1, (x - .5) * 1.12 + .5))) * (frames.length - 1); current += (desired - current) * (1 - Math.exp(-9 / 60)); target = desired;
+                if (frames.length) { const f = frames[Math.max(0, Math.min(frames.length - 1, Math.round(current)))]; if (f) ctx.drawImage(f, 0, 0) }
+                else if (!playing && still.complete && still.naturalWidth) drawKeyed(still);
+                const wrap = document.getElementById('handWrap'); wrap.style.transform = `translate3d(${(x - .5) * 1.6}rem,${(y - .5) * .8}rem,0) rotateX(${(y - .5) * 7}deg) rotateZ(${(x - .5) * 2.2}deg)`;
+                document.querySelectorAll('.finance-card').forEach((card, i) => { const r = card.getBoundingClientRect(), ox = (x * innerWidth - (r.left + r.width / 2)) / innerWidth, oy = (y * innerHeight - (r.top + r.height / 2)) / innerHeight; card.style.transform = `translate3d(${ox * .6}rem,${oy * .6}rem,0) rotateY(${ox * 44}deg) rotateX(${-oy * 36}deg)`; card.style.setProperty('--gx', `${x * 100}%`); card.style.setProperty('--gy', `${y * 100}%`) });
+                document.getElementById('bronze').style.setProperty('--light', `${20 + x * 60}%`); requestAnimationFrame(animate)
+            }
+            if (!reduced) requestAnimationFrame(animate); else { if (still.complete) drawKeyed(still); else still.onload = () => drawKeyed(still) }
+            // Word-by-word scroll reveal
+            const statement = document.getElementById('statement'); const tile = statement.querySelector('.tiles'); const raw = statement.innerHTML.replace(/<span class="tiles">.*?<\/span>/, '|||TILES|||'); const words = raw.split(/(\s+)/).map(w => w === '|||TILES|||' ? '<span class="tiles"><i>✻</i><i>✻</i><i>✻</i></span>' : w.trim() ? `<span class="word">${w}</span>` : w); statement.innerHTML = words.join('');
+            const wordEls = [...statement.querySelectorAll('.word')]; function reveal() { const r = statement.getBoundingClientRect(), progress = Math.max(0, Math.min(1, (innerHeight * .95 - r.top) / (innerHeight * .75))); const count = Math.floor(progress * wordEls.length); wordEls.forEach((w, i) => w.classList.toggle('lit', i < count)) } addEventListener('scroll', reveal, { passive: true }); reveal();
+            let counted = false; const stats = document.getElementById('stats'); const observer = new IntersectionObserver(entries => { if (entries[0].isIntersecting && !counted) { counted = true; stats.querySelectorAll('[data-count]').forEach(el => { const end = Number(el.dataset.count), start = performance.now(), duration = 1400; function tick(now) { const p = Math.min(1, (now - start) / duration), v = Math.round(end * (1 - Math.pow(1 - p, 3))); el.textContent = (el.dataset.prefix || '') + v.toLocaleString('en-US') + (el.dataset.suffix || ''); if (p < 1) requestAnimationFrame(tick) } requestAnimationFrame(tick) }) } }, { threshold: .4 }); observer.observe(stats);
+        })();
+    </script>
+</body>
+
+</html>
