@@ -1,0 +1,22 @@
+[build]
+command = "npm run build:web"
+publish = "public"
+functions = "netlify/functions"
+
+[dev]
+framework = "#static"
+port = 8888
+autoLaunch = false
+
+[[headers]]
+for = "/*"
+[headers.values]
+X-Frame-Options = "DENY"
+X-Content-Type-Options = "nosniff"
+Referrer-Policy = "strict-origin-when-cross-origin"
+Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'"
+
+[functions]
+node_bundler = "esbuild"
+external_node_modules = ["@supabase/supabase-js"]
