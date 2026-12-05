@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.netlify/
+public/js/*
+!public/js/.gitkeep
+coverage/
+*.log
+.DS_Store
+# Nunca gerar .js dentro de netlify/functions (a Netlify ignora o .ts)
+netlify/functions/*.js

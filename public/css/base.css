@@ -1,0 +1,52 @@
+/* DONO: P4. CSS base acessível: contraste >= 4.5:1, foco visível, texto ampliável. */
+:root {
+  --fundo: #ffffff;
+  --texto: #1a1a1a;
+  --destaque: #a1001f;
+  --foco: #0b57d0;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--fundo);
+  color: var(--texto);
+}
+header,
+main,
+footer {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+h1 {
+  color: var(--destaque);
+}
+nav a {
+  margin-right: 1rem;
+}
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.pular {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--fundo);
+  padding: 0.5rem 1rem;
+}
+.pular:focus {
+  left: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

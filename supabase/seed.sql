@@ -1,0 +1,3 @@
+-- DONO: P2 (dados e Supabase). Massa de dados sintéticos para a banca.
+-- Cenários: regular (8 tipos), bolsa perto de vencer, bolsa baixada por descarte, perfis para 401/403.
+-- Nunca use dados pessoais reais.

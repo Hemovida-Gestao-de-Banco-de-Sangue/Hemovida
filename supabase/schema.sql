@@ -1,0 +1,4 @@
+-- DONO: P2 (dados e Supabase). Rode no SQL Editor do projeto Supabase na nuvem.
+-- Tabelas previstas: doadores, bolsas_sangue, funcionarios, auditoria.
+-- Ative RLS em TODAS as tabelas, sem policies para o papel anônimo.
+-- Rascunho no Dia 1 (manhã); versão final no Dia 1 (tarde).
