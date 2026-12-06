@@ -3,6 +3,7 @@
  * Mini-roteador próprio: escolhe o handler por método e caminho (suporta :param).
  * Handlers só orquestram; regras ficam em src/domain e src/server/services.
  */
+import { ErroAplicacao } from "./middleware/erros.ts";
 import { erro } from "./respostas.ts";
 
 export type Metodo = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -53,6 +54,9 @@ export function criarRoteador(rotas: readonly Rota[]): (req: Request) => Promise
       try {
         return await rota.handler({ req, url, params });
       } catch (e) {
+        if (e instanceof ErroAplicacao) {
+          return erro(e.status, e.codigo, e.message);
+        }
         // Detalhes só no log do servidor; nunca dados pessoais.
         console.error(
           "Erro não tratado na rota",

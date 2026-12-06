@@ -3,23 +3,133 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hemovida</title>
+    <title>Hemovida — Painel de estoque</title>
     <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/components.css" />
   </head>
   <body>
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-    <header>
-      <h1>Hemovida</h1>
-      <nav aria-label="Principal">
-        <a href="/">Painel</a>
-        <a href="/login.html">Entrar</a>
-      </nav>
-    </header>
-    <main id="conteudo" tabindex="-1">
-      <h2>Estoque de sangue</h2>
-      <p id="status-api" role="status">Verificando a API…</p>
-    </main>
-    <footer><p>Projeto 04 — Hemovida</p></footer>
+    <div class="dashboard-shell">
+      <aside class="dashboard-sidebar" aria-label="Navegação do Hemovida">
+        <a class="dashboard-brand" href="/">
+          <span class="dashboard-brand__mark" aria-hidden="true">H</span>
+          <span>
+            HEMOVIDA
+            <span class="dashboard-brand__caption">Gestão hemoterápica</span>
+          </span>
+        </a>
+        <nav aria-label="Principal">
+          <a class="dashboard-nav-link" href="/" aria-current="page">Painel de estoque</a>
+          <a class="dashboard-nav-link" href="/login.html">Acesso da equipe</a>
+        </nav>
+        <div class="dashboard-sidebar__rodape">
+          <span class="badge-status badge-atencao">Interface demonstrativa</span>
+        </div>
+      </aside>
+
+      <div class="dashboard-main">
+        <header class="dashboard-topbar">
+          <div>
+            <p class="dashboard-eyebrow">Hemovida / Visão geral</p>
+            <h1>Painel de estoque</h1>
+          </div>
+          <a class="btn btn-secundario" href="/login.html">Entrar</a>
+        </header>
+
+        <main class="dashboard-content" id="conteudo" tabindex="-1">
+          <section class="dashboard-kpis" aria-label="Indicadores do estoque">
+            <article class="kpi-card">
+              <span class="kpi-card__rotulo">Bolsas disponíveis</span>
+              <strong class="metrica-valor">—</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-card__rotulo">Volume disponível</span>
+              <strong class="metrica-valor">— <small>mL</small></strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-card__rotulo">Próximas do vencimento</span>
+              <strong class="metrica-valor">—</strong>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-card__rotulo">Vencidas disponíveis</span>
+              <strong class="metrica-valor">—</strong>
+            </article>
+          </section>
+
+          <section class="dashboard-secao" aria-labelledby="estoque-titulo">
+            <div class="dashboard-secao__cabecalho">
+              <div>
+                <h2 id="estoque-titulo">Estoque por tipo sanguíneo</h2>
+                <p>Resumo das oito tipagens cadastradas.</p>
+              </div>
+              <span class="badge-status badge-atencao">Aguardando dados do estoque</span>
+            </div>
+
+            <div class="tipagens-grid" aria-label="Tipagens sanguíneas">
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>A+</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>A−</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>B+</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>B−</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>AB+</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>AB−</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>O+</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+              <article class="estoque-tipo">
+                <div class="estoque-tipo__cabecalho">
+                  <strong>O−</strong><span class="estoque-tipo__grupo">Tipagem</span>
+                </div>
+                <strong class="estoque-qtd">—</strong
+                ><span class="estoque-tipo__grupo">bolsas disponíveis</span>
+              </article>
+            </div>
+          </section>
+
+          <p id="status-api" class="dashboard-api-status" role="status">Verificando a API…</p>
+          <footer class="dashboard-footer"><p>Projeto 04 — Interface demonstrativa</p></footer>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/js/main.js"></script>
   </body>
 </html>
