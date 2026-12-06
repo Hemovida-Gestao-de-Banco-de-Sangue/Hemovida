@@ -1,0 +1,101 @@
+:root {
+  /* Paleta da marca */
+  --red-900: #40131e;
+  --red-700: #b42336;
+  --red-600: #c72c41;
+  --red-100: #ffe0e5;
+  --red-50: #fff1f3;
+
+  /* Superfícies (Tema Claro — padrão) */
+  --surface-page: #f6f7f9;
+  --surface-card: #ffffff;
+  --surface-elevated: #f6f7f9;
+  --surface-selected: #fff1f3;
+  --surface-brand: #40131e;
+
+  /* Bordas */
+  --border-default: #e1e5ec;
+  --border-strong: #c5ccd9;
+
+  /* Tipografia */
+  --text-primary: #202532;
+  --text-secondary: #687182;
+  --text-inverse: #ffffff;
+  --text-on-brand-muted: #ffe0e5;
+
+  /* Ações */
+  --action-primary: #b42336;
+  --action-primary-hover: #c72c41;
+  --action-primary-text: #ffffff;
+  --action-focus: #285db1;
+
+  /* Estados operacionais */
+  --status-critical: #b42336;
+  --status-critical-bg: #fff1f3;
+  --status-warning: #946000;
+  --status-warning-bg: #fff6e5;
+  --status-success: #08735b;
+  --status-success-bg: #eaf7f2;
+  --status-info: #285db1;
+  --status-info-bg: #edf4ff;
+
+  /* Tipografia, espaçamento e raios */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-24: 24px;
+
+  --control-height: 44px;
+  --sidebar-width: 232px;
+  --topbar-height: 80px;
+
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --surface-page: #0f1117;
+  --surface-card: #161a23;
+  --surface-elevated: #1e2430;
+  --surface-selected: #35151e;
+  --surface-brand: #2b0d15;
+
+  --border-default: #2b3242;
+  --border-strong: #3e475c;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #9ca3b5;
+  --text-inverse: #ffffff;
+  --text-on-brand-muted: #fbcfe8;
+
+  --action-primary: #e03e52;
+  --action-primary-hover: #f05265;
+  --action-primary-text: #ffffff;
+  --action-focus: #60a5fa;
+
+  --status-critical: #fb7185;
+  --status-critical-bg: #3b141d;
+  --status-warning: #fbbf24;
+  --status-warning-bg: #33250b;
+  --status-success: #34d399;
+  --status-success-bg: #0d2e26;
+  --status-info: #60a5fa;
+  --status-info-bg: #122645;
+
+  color-scheme: dark;
+}

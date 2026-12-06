@@ -1,21 +1,94 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Entrar — Hemovida</title>
-    <link rel="stylesheet" href="/css/base.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acesso de Funcionários — Hemovida</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/components.css" />
   </head>
   <body>
-    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-    <header>
-      <h1>Hemovida</h1>
-    </header>
-    <main id="conteudo" tabindex="-1">
-      <h2>Entrar</h2>
-      <p>Tela de login do funcionário (implementada na Fase 3).</p>
-    </main>
-    <footer><p>Projeto 04 — Hemovida</p></footer>
+    <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
+
+    <div class="login-shell">
+      <aside class="login-marca" aria-label="Identidade institucional do Hemovida">
+        <div>
+          <span class="login-pilula">GESTÃO HEMOTERÁPICA · ACESSO RESTRITO</span>
+          <h1 class="login-hero-titulo">Cada bolsa importa. Cada vida também.</h1>
+          <p class="login-hero-sub">
+            Controle de doadores, coletas, validade e estoque sanguíneo com rastreabilidade e
+            acessibilidade.
+          </p>
+        </div>
+
+        <p class="texto-suave" style="color: var(--text-on-brand-muted); margin: 0;">
+          Hemovida &copy; 2026 — <a href="privacidade.html" style="color: var(--text-inverse);">Política de Privacidade e LGPD</a>
+        </p>
+      </aside>
+
+      <div class="login-painel-form">
+        <div class="login-topo">
+          <button id="btn-tema" type="button" class="btn btn-secundario" aria-pressed="false">
+            ☾ Tema escuro
+          </button>
+        </div>
+
+        <main id="conteudo-principal" class="login-box" tabindex="-1">
+          <div>
+            <h2 style="margin: 0 0 6px;">Entrar no sistema</h2>
+            <p class="texto-suave" style="margin: 0;">
+              Campos marcados com <strong>(obrigatório)</strong> devem ser preenchidos.
+            </p>
+          </div>
+
+          <div id="alerta-login" class="alerta alerta-erro" role="alert" hidden></div>
+
+          <form id="form-login" novalidate>
+            <div class="campo">
+              <label for="email">E-mail institucional <span>(obrigatório)</span></label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                required
+                aria-describedby="erro-email"
+              />
+              <span id="erro-email" class="msg-erro" role="alert"></span>
+            </div>
+
+            <div class="campo">
+              <label for="senha">Senha <span>(obrigatório)</span></label>
+              <input
+                id="senha"
+                name="senha"
+                type="password"
+                autocomplete="current-password"
+                required
+                aria-describedby="erro-senha"
+              />
+              <span id="erro-senha" class="msg-erro" role="alert"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primario btn-bloco">Entrar</button>
+          </form>
+
+          <div class="login-aviso">
+            <span>Acesso exclusivo a funcionários autorizados. Todas as ações são auditadas conforme a LGPD.</span>
+          </div>
+        </main>
+
+        <footer class="texto-suave" style="text-align: center;">
+          <a href="/">Ir para o painel</a> · <a href="/privacidade.html">Privacidade e LGPD</a>
+        </footer>
+      </div>
+    </div>
+
     <script type="module" src="/js/login.js"></script>
   </body>
 </html>
+
+
+
+
