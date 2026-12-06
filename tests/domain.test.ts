@@ -105,7 +105,9 @@ describe("BolsaSangue", () => {
   it("impede baixa cirúrgica de bolsa vencida", () => {
     const bolsa = criarBolsa({ validade: "2026-12-04" });
     expect(bolsa.estaVencida(referencia)).toBe(true);
-    expect(() => { bolsa.baixar("cirurgia", 3, referencia); }).toThrow(/vencida/i);
+    expect(() => {
+      bolsa.baixar("cirurgia", 3, referencia);
+    }).toThrow(/vencida/i);
   });
 
   it("permite descarte de bolsa vencida e impede segunda baixa", () => {
@@ -113,7 +115,9 @@ describe("BolsaSangue", () => {
     bolsa.baixar("descarte_vencimento", 3, referencia);
     expect(bolsa.status).toBe("descartada");
     expect(bolsa.motivoBaixa).toBe("descarte_vencimento");
-    expect(() => { bolsa.baixar("descarte_inaptidao", 3, referencia); }).toThrow(/já foi baixada/i);
+    expect(() => {
+      bolsa.baixar("descarte_inaptidao", 3, referencia);
+    }).toThrow(/já foi baixada/i);
   });
 
   it("marca bolsa disponível que vence em até cinco dias", () => {

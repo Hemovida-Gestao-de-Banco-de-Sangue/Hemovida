@@ -1,4 +1,4 @@
-import { obterSupabaseAdmin } from '../lib/supabase.js';
+import { obterSupabaseAdmin } from "../lib/supabase.js";
 
 export interface NovaAuditoriaInput {
   funcionarioId: number | null;
@@ -9,7 +9,7 @@ export interface NovaAuditoriaInput {
 
 export async function registrarAuditoria(entrada: NovaAuditoriaInput): Promise<void> {
   const supabase = obterSupabaseAdmin();
-  const { error } = await supabase.from('auditoria').insert({
+  const { error } = await supabase.from("auditoria").insert({
     funcionario_id: entrada.funcionarioId,
     acao: entrada.acao,
     entidade: entrada.entidade,
@@ -18,6 +18,6 @@ export async function registrarAuditoria(entrada: NovaAuditoriaInput): Promise<v
 
   if (error) {
     // Loga internamente sem expor dados pessoais
-    console.error('[AUDITORIA_ERRO]', error.code);
+    console.error("[AUDITORIA_ERRO]", error.code);
   }
 }

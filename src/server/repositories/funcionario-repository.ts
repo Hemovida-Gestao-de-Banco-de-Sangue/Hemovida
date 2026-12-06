@@ -1,6 +1,6 @@
-import type { PerfilFuncionario } from '../../shared/index.js';
-import { obterSupabaseAdmin } from '../lib/supabase.js';
-import { ErroAplicacao } from '../middleware/erros.js';
+import type { PerfilFuncionario } from "../../shared/tipos.ts";
+import { obterSupabaseAdmin } from "../lib/supabase.js";
+import { ErroAplicacao } from "../middleware/erros.js";
 
 export interface FuncionarioRegistroDB {
   id: number;
@@ -17,13 +17,13 @@ export async function buscarFuncionarioPorAuthUserId(
 ): Promise<FuncionarioRegistroDB | null> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('funcionarios')
-    .select('id, auth_user_id, nome, cpf, contato, perfil, ativo')
-    .eq('auth_user_id', authUserId)
+    .from("funcionarios")
+    .select("id, auth_user_id, nome, cpf, contato, perfil, ativo")
+    .eq("auth_user_id", authUserId)
     .maybeSingle<FuncionarioRegistroDB>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao consultar dados do funcionário.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar dados do funcionário.");
   }
 
   return data;
