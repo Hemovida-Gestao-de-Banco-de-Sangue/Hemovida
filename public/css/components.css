@@ -1,0 +1,562 @@
+/* Componentes e layouts do design system Hemovida. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  transition:
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard);
+}
+
+:focus-visible {
+  outline: 3px solid var(--action-focus);
+  outline-offset: 2px;
+}
+
+/* Números tabulares para métricas e tabelas. */
+.metrica-valor,
+.estoque-qtd,
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botões: 44 px de altura e raio de 8 px. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: var(--control-height);
+  padding: 0 var(--space-16);
+  border: 1px solid transparent;
+  border-radius: var(--radius-8);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-primario {
+  background: var(--action-primary);
+  color: var(--action-primary-text);
+}
+
+.btn-primario:hover:not(:disabled) {
+  background: var(--action-primary-hover);
+}
+
+.btn-secundario {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-bloco {
+  width: 100%;
+}
+
+/* Campos de formulário: altura de 44 px e raio de 8 px. */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo label {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.campo textarea {
+  min-height: 112px;
+  padding-block: var(--space-12);
+  resize: vertical;
+}
+
+.campo input::placeholder,
+.campo textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"],
+.campo textarea[aria-invalid="true"] {
+  border-color: var(--status-critical);
+  border-width: 2px;
+}
+
+.msg-erro {
+  min-height: 18px;
+  color: var(--status-critical);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Badges de status operacional. */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-6);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.badge-disponivel {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.badge-atencao {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.badge-quarentena {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+
+.badge-critico {
+  background: var(--status-critical-bg);
+  color: var(--status-critical);
+}
+
+/* TELA 03 · Login do funcionário — painel de marca com até 620 px. */
+.login-shell {
+  display: grid;
+  grid-template-columns: minmax(360px, 620px) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--surface-card);
+}
+
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-32);
+  padding: var(--space-64) 56px;
+  background: var(--surface-brand);
+  color: var(--text-inverse);
+}
+
+.login-marca h1 {
+  color: inherit;
+}
+
+.login-pilula {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: var(--radius-6);
+  background: var(--red-700);
+  color: var(--text-inverse);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.login-hero-titulo {
+  margin: var(--space-24) 0 var(--space-16);
+  font-size: clamp(2rem, 3.6vw, 52px);
+  font-weight: 600;
+  line-height: 1.18;
+}
+
+.login-hero-sub {
+  margin: 0;
+  color: var(--text-on-brand-muted);
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.login-painel-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: var(--space-48) clamp(24px, 8vw, 120px);
+  background: var(--surface-card);
+}
+
+.login-topo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-12);
+}
+
+.login-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+}
+
+.login-aviso {
+  display: flex;
+  gap: 10px;
+  padding: var(--space-16);
+  border-radius: var(--radius-8);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* TELA 04 · Dashboard — sidebar, topbar, KPIs e oito tipagens. */
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--surface-page);
+}
+
+.dashboard-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  width: 232px;
+  height: 100vh;
+  padding: var(--space-24) var(--space-16);
+  overflow-y: auto;
+  background: var(--surface-brand);
+  color: var(--text-inverse);
+}
+
+.dashboard-sidebar a {
+  color: inherit;
+}
+
+.dashboard-sidebar nav {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.dashboard-sidebar nav a {
+  margin: 0;
+}
+
+.dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-topbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 80px;
+  padding: var(--space-16) var(--space-32);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--surface-card);
+}
+
+.dashboard-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-32);
+}
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.kpi-card,
+.estoque-tipo {
+  min-width: 0;
+  padding: var(--space-24);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background: var(--surface-card);
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.kpi-card__rotulo {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.metrica-valor {
+  color: var(--text-primary);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+.dashboard-secao {
+  margin-top: var(--space-32);
+}
+
+.dashboard-secao__cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-bottom: var(--space-16);
+}
+
+.dashboard-secao__cabecalho h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.tipagens-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.estoque-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.estoque-tipo__cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.estoque-tipo__grupo {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.estoque-qtd {
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.dashboard-shell header,
+.dashboard-shell main,
+.dashboard-shell footer,
+.login-shell header,
+.login-shell main,
+.login-shell footer {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .login-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-marca {
+    min-height: 280px;
+    padding: var(--space-32) var(--space-24);
+  }
+
+  .login-painel-form {
+    min-height: 460px;
+    padding: var(--space-32) var(--space-24);
+  }
+
+  .tipagens-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    gap: var(--space-16);
+  }
+
+  .dashboard-sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-topbar {
+    position: static;
+    padding-inline: var(--space-24);
+  }
+
+  .dashboard-content {
+    padding: var(--space-24);
+  }
+
+  .dashboard-secao__cabecalho {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-kpis,
+  .tipagens-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-marca {
+    min-height: 240px;
+  }
+
+  .dashboard-content {
+    padding: var(--space-16);
+  }
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--text-inverse);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.dashboard-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-8);
+  background: var(--red-700);
+  color: var(--text-inverse);
+}
+
+.dashboard-brand__caption {
+  display: block;
+  color: var(--text-on-brand-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.dashboard-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-8);
+  color: var(--text-on-brand-muted) !important;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.dashboard-nav-link:hover,
+.dashboard-nav-link[aria-current="page"] {
+  background: rgb(255 255 255 / 12%);
+  color: var(--text-inverse) !important;
+}
+
+.dashboard-sidebar__rodape {
+  margin-top: auto;
+}
+
+.dashboard-eyebrow,
+.login-eyebrow {
+  margin: 0 0 var(--space-4);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dashboard-topbar h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.dashboard-api-status {
+  margin: var(--space-24) 0 0;
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+}
+
+.dashboard-footer,
+.login-rodape {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
