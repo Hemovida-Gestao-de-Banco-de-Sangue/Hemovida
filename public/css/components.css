@@ -132,8 +132,8 @@ td {
   font-size: 14px;
 }
 
-.campo input[aria-invalid='true'],
-.campo select[aria-invalid='true'] {
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"] {
   border-color: var(--status-critical);
   border-width: 2px;
 }
@@ -144,7 +144,7 @@ td {
   gap: 10px;
 }
 
-.campo-checkbox input[type='checkbox'] {
+.campo-checkbox input[type="checkbox"] {
   width: 20px;
   height: 20px;
   margin-top: 2px;
@@ -336,7 +336,7 @@ td {
   cursor: pointer;
 }
 
-.nav-item[aria-current='page'],
+.nav-item[aria-current="page"],
 .nav-item.ativo {
   background: var(--surface-selected);
   color: var(--action-primary);

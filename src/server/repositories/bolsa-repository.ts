@@ -1,6 +1,6 @@
-import type { MotivoBaixa, StatusBolsa, TipoSanguineo } from '../../shared/index.js';
-import { obterSupabaseAdmin } from '../lib/supabase.js';
-import { ErroAplicacao } from '../middleware/erros.js';
+import type { MotivoBaixa, StatusBolsa, TipoSanguineo } from "../../shared/tipos.ts";
+import { obterSupabaseAdmin } from "../lib/supabase.js";
+import { ErroAplicacao } from "../middleware/erros.js";
 
 export interface BolsaRegistroDB {
   id: number;
@@ -34,32 +34,32 @@ export interface AtualizarBaixaBolsaDB {
 export async function listarBolsasDB(): Promise<BolsaRegistroDB[]> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('bolsas_sangue')
+    .from("bolsas_sangue")
     .select(
-      'id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por',
+      "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
-    .order('validade', { ascending: true })
-    .returns<BolsaRegistroDB[]>();
+    .order("validade", { ascending: true })
+    .overrideTypes<BolsaRegistroDB[], { merge: false }>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao listar bolsas de sangue.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao listar bolsas de sangue.");
   }
 
-  return data ?? [];
+  return data;
 }
 
 export async function buscarBolsaPorIdDB(id: number): Promise<BolsaRegistroDB | null> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('bolsas_sangue')
+    .from("bolsas_sangue")
     .select(
-      'id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por',
+      "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
-    .eq('id', id)
+    .eq("id", id)
     .maybeSingle<BolsaRegistroDB>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao buscar bolsa de sangue.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao buscar bolsa de sangue.");
   }
 
   return data;
@@ -68,33 +68,33 @@ export async function buscarBolsaPorIdDB(id: number): Promise<BolsaRegistroDB | 
 export async function listarBolsasPorDoadorDB(doadorId: number): Promise<BolsaRegistroDB[]> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('bolsas_sangue')
+    .from("bolsas_sangue")
     .select(
-      'id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por',
+      "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
-    .eq('doador_id', doadorId)
-    .order('data_coleta', { ascending: false })
-    .returns<BolsaRegistroDB[]>();
+    .eq("doador_id", doadorId)
+    .order("data_coleta", { ascending: false })
+    .overrideTypes<BolsaRegistroDB[], { merge: false }>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao listar bolsas do doador.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao listar bolsas do doador.");
   }
 
-  return data ?? [];
+  return data;
 }
 
 export async function inserirBolsaDB(nova: InserirBolsaDB): Promise<BolsaRegistroDB> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('bolsas_sangue')
+    .from("bolsas_sangue")
     .insert(nova)
     .select(
-      'id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por',
+      "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
     .single<BolsaRegistroDB>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao registrar coleta/bolsa.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao registrar coleta/bolsa.");
   }
 
   return data;
@@ -106,16 +106,16 @@ export async function atualizarBaixaBolsaDB(
 ): Promise<BolsaRegistroDB> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
-    .from('bolsas_sangue')
+    .from("bolsas_sangue")
     .update(dados)
-    .eq('id', id)
+    .eq("id", id)
     .select(
-      'id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por',
+      "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
     .single<BolsaRegistroDB>();
 
   if (error) {
-    throw new ErroAplicacao(500, 'ERRO_BANCO', 'Falha ao atualizar baixa da bolsa.');
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar baixa da bolsa.");
   }
 
   return data;

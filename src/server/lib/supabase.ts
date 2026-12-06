@@ -1,22 +1,170 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { ErroAplicacao } from '../middleware/erros.js';
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type {
+  MotivoBaixa,
+  PerfilFuncionario,
+  StatusBolsa,
+  TipoSanguineo,
+} from "../../shared/tipos.ts";
+import { ErroAplicacao } from "../middleware/erros.js";
 
-let clienteAdminCache: SupabaseClient | null = null;
+export interface SupabaseDatabase {
+  public: {
+    Tables: {
+      funcionarios: {
+        Row: {
+          id: number;
+          auth_user_id: string;
+          nome: string;
+          cpf: string;
+          contato: string;
+          perfil: PerfilFuncionario;
+          ativo: boolean;
+          criado_em: string;
+        };
+        Insert: {
+          id?: number;
+          auth_user_id: string;
+          nome: string;
+          cpf: string;
+          contato: string;
+          perfil: PerfilFuncionario;
+          ativo?: boolean;
+          criado_em?: string;
+        };
+        Update: {
+          id?: number;
+          auth_user_id?: string;
+          nome?: string;
+          cpf?: string;
+          contato?: string;
+          perfil?: PerfilFuncionario;
+          ativo?: boolean;
+          criado_em?: string;
+        };
+        Relationships: [];
+      };
+      doadores: {
+        Row: {
+          id: number;
+          nome: string;
+          tipo_sanguineo: TipoSanguineo;
+          cpf: string;
+          contato: string;
+          consentimento_lgpd: boolean;
+          consentimento_em: string;
+          versao_termo: string;
+        };
+        Insert: {
+          id?: number;
+          nome: string;
+          tipo_sanguineo: TipoSanguineo;
+          cpf: string;
+          contato: string;
+          consentimento_lgpd: boolean;
+          consentimento_em?: string;
+          versao_termo?: string;
+        };
+        Update: {
+          id?: number;
+          nome?: string;
+          tipo_sanguineo?: TipoSanguineo;
+          cpf?: string;
+          contato?: string;
+          consentimento_lgpd?: boolean;
+          consentimento_em?: string;
+          versao_termo?: string;
+        };
+        Relationships: [];
+      };
+      bolsas_sangue: {
+        Row: {
+          id: number;
+          tipo: TipoSanguineo;
+          volume_ml: number;
+          status: StatusBolsa;
+          doador_id: number;
+          data_coleta: string;
+          validade: string;
+          motivo_baixa: MotivoBaixa | null;
+          baixada_em: string | null;
+          baixada_por: number | null;
+        };
+        Insert: {
+          id?: number;
+          tipo: TipoSanguineo;
+          volume_ml: number;
+          status?: StatusBolsa;
+          doador_id: number;
+          data_coleta?: string;
+          validade: string;
+          motivo_baixa?: MotivoBaixa | null;
+          baixada_em?: string | null;
+          baixada_por?: number | null;
+        };
+        Update: {
+          id?: number;
+          tipo?: TipoSanguineo;
+          volume_ml?: number;
+          status?: StatusBolsa;
+          doador_id?: number;
+          data_coleta?: string;
+          validade?: string;
+          motivo_baixa?: MotivoBaixa | null;
+          baixada_em?: string | null;
+          baixada_por?: number | null;
+        };
+        Relationships: [];
+      };
+      auditoria: {
+        Row: {
+          id: number;
+          funcionario_id: number | null;
+          acao: string;
+          entidade: string;
+          entidade_id: number | null;
+          criado_em: string;
+        };
+        Insert: {
+          id?: number;
+          funcionario_id?: number | null;
+          acao: string;
+          entidade: string;
+          entidade_id?: number | null;
+          criado_em?: string;
+        };
+        Update: {
+          id?: number;
+          funcionario_id?: number | null;
+          acao?: string;
+          entidade?: string;
+          entidade_id?: number | null;
+          criado_em?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+  };
+}
+
+export type ClienteSupabase = SupabaseClient<SupabaseDatabase, "public">;
+
+let clienteAdminCache: ClienteSupabase | null = null;
 
 function exigirEnv(nome: string): string {
   const valor = process.env[nome];
   if (!valor) {
-    throw new ErroAplicacao(500, 'CONFIG_AUSENTE', 'Configuração do servidor incompleta.');
+    throw new ErroAplicacao(500, "CONFIG_AUSENTE", "Configuração do servidor incompleta.");
   }
   return valor;
 }
 
-
-export function obterSupabaseAdmin(): SupabaseClient {
+export function obterSupabaseAdmin(): ClienteSupabase {
   if (!clienteAdminCache) {
-    clienteAdminCache = createClient(
-      exigirEnv('SUPABASE_URL'),
-      exigirEnv('SUPABASE_SERVICE_ROLE_KEY'),
+    clienteAdminCache = createClient<SupabaseDatabase>(
+      exigirEnv("SUPABASE_URL"),
+      exigirEnv("SUPABASE_SERVICE_ROLE_KEY"),
       {
         auth: {
           autoRefreshToken: false,
@@ -28,9 +176,8 @@ export function obterSupabaseAdmin(): SupabaseClient {
   return clienteAdminCache;
 }
 
-
-export function criarClienteSupabaseAuth(): SupabaseClient {
-  return createClient(exigirEnv('SUPABASE_URL'), exigirEnv('SUPABASE_ANON_KEY'), {
+export function criarClienteSupabaseAuth(): ClienteSupabase {
+  return createClient<SupabaseDatabase>(exigirEnv("SUPABASE_URL"), exigirEnv("SUPABASE_ANON_KEY"), {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

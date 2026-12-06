@@ -1,4 +1,4 @@
-import type { ErroApi, RespostaSaude } from '../shared/tipos.js';
+import type { ErroApi, RespostaSaude } from "../shared/tipos.js";
 
 export interface LoginRequest {
   email?: string;
@@ -75,7 +75,7 @@ export class ErroHttp extends Error {
 
   constructor(status: number, codigo: string, mensagem: string) {
     super(mensagem);
-    this.name = 'ErroHttp';
+    this.name = "ErroHttp";
     this.status = status;
     this.codigo = codigo;
   }
@@ -83,19 +83,19 @@ export class ErroHttp extends Error {
 
 async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
   const res = await fetch(caminho, {
     ...init,
     headers,
-    credentials: 'same-origin',
+    credentials: "same-origin",
   });
 
   if (!res.ok) {
-    let codigo = 'ERRO_HTTP';
-    let mensagem = 'Não foi possível concluir a operação.';
+    let codigo = "ERRO_HTTP";
+    let mensagem = "Não foi possível concluir a operação.";
     try {
       const corpo = (await res.json()) as Partial<ErroApi>;
       if (corpo.erro?.codigo) codigo = corpo.erro.codigo;
@@ -111,40 +111,40 @@ async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T
 
 export const api = {
   login: (dados: LoginRequest) =>
-    requisicao<LoginResponse>('/api/auth/login', {
-      method: 'POST',
+    requisicao<LoginResponse>("/api/auth/login", {
+      method: "POST",
       body: JSON.stringify(dados),
     }),
 
-  logout: () => requisicao<{ mensagem: string }>('/api/auth/logout', { method: 'POST' }),
+  logout: () => requisicao<{ mensagem: string }>("/api/auth/logout", { method: "POST" }),
 
-  me: () => requisicao<LoginResponse>('/api/auth/me'),
+  me: () => requisicao<LoginResponse>("/api/auth/me"),
 
-  listarDoadores: () => requisicao<{ doadores: DoadorPublico[] }>('/api/doadores'),
+  listarDoadores: () => requisicao<{ doadores: DoadorPublico[] }>("/api/doadores"),
 
   cadastrarDoador: (dados: CriarDoadorInput) =>
-    requisicao<{ doador: DoadorPublico }>('/api/doadores', {
-      method: 'POST',
+    requisicao<{ doador: DoadorPublico }>("/api/doadores", {
+      method: "POST",
       body: JSON.stringify(dados),
     }),
 
-  listarBolsas: () => requisicao<BolsasAgrupadasResponse>('/api/bolsas'),
+  listarBolsas: () => requisicao<BolsasAgrupadasResponse>("/api/bolsas"),
 
   registrarBolsa: (dados: RegistrarBolsaInput) =>
-    requisicao<{ bolsa: BolsaRegistro }>('/api/bolsas', {
-      method: 'POST',
+    requisicao<{ bolsa: BolsaRegistro }>("/api/bolsas", {
+      method: "POST",
       body: JSON.stringify(dados),
     }),
 
   baixarBolsa: (id: number, dados: BaixarBolsaInput) =>
     requisicao<{ bolsa: BolsaRegistro }>(`/api/bolsas/${String(id)}/baixar`, {
-      method: 'PATCH',
+      method: "PATCH",
       body: JSON.stringify(dados),
     }),
 
-  obterEstoque: () => requisicao<EstoqueResponse>('/api/estoque'),
+  obterEstoque: () => requisicao<EstoqueResponse>("/api/estoque"),
 };
 
 export function obterSaude(): Promise<RespostaSaude> {
-  return requisicao<RespostaSaude>('/api/saude');
+  return requisicao<RespostaSaude>("/api/saude");
 }
