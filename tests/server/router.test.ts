@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { criarRoteador } from "../../src/server/router.ts";
 import { rotas } from "../../src/server/rotas.ts";
+import { ErroAplicacao } from "../../src/server/middleware/erros.ts";
 
 const rotear = criarRoteador(rotas);
 
@@ -22,6 +23,23 @@ describe("roteador", () => {
   it("método errado em rota existente retorna 405", async () => {
     const r = await rotear(new Request("http://localhost/api/saude", { method: "POST" }));
     expect(r.status).toBe(405);
+  });
+
+  it("traduz ErroAplicacao para o formato público da API", async () => {
+    const rotearErro = criarRoteador([
+      {
+        metodo: "GET",
+        caminho: "/api/protegida",
+        handler: () => {
+          throw new ErroAplicacao(403, "ACESSO_NEGADO", "Sem permissão.");
+        },
+      },
+    ]);
+    const r = await rotearErro(new Request("http://localhost/api/protegida"));
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({
+      erro: { codigo: "ACESSO_NEGADO", mensagem: "Sem permissão." },
+    });
   });
 
   it("extrai parâmetros :id", async () => {

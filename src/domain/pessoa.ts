@@ -1,7 +1,55 @@
-/**
- * DONO: P3 (domínio OO e regras).
- * Aqui entra: classe base Pessoa: id, nome, CPF validado, contato.
- * Regra: sem imports de DOM, de Netlify ou do Supabase. Só TypeScript e src/shared.
- */
+import { ErroDominio } from "./erro-dominio.ts";
+import { limparCpf, mascararCpf, validarCpf } from "./validadores.ts";
 
-export {};
+export interface PessoaProps {
+  id: number;
+  nome: string;
+  cpf: string;
+  contato: string;
+  /** Usado somente ao hidratar um cadastro que já foi anonimizado. */
+  cpfAnonimizado?: boolean;
+}
+
+export abstract class Pessoa {
+  private readonly _id: number;
+  private readonly _nome: string;
+  private readonly _cpf: string;
+  private readonly _contato: string;
+
+  protected constructor(props: PessoaProps) {
+    if (!Number.isInteger(props.id) || props.id < 0) {
+      throw new ErroDominio("ID_INVALIDO", "Identificador de pessoa inválido.");
+    }
+    const nomeLimpo = props.nome.trim();
+    if (nomeLimpo.length < 3 || nomeLimpo.length > 120) {
+      throw new ErroDominio("NOME_INVALIDO", "O nome completo deve ter entre 3 e 120 caracteres.");
+    }
+    const cpfLimpo = limparCpf(props.cpf);
+    if (!props.cpfAnonimizado && !validarCpf(cpfLimpo)) {
+      throw new ErroDominio("CPF_INVALIDO", "CPF inválido.");
+    }
+    const contatoLimpo = props.contato.trim();
+    if (contatoLimpo.length < 5 || contatoLimpo.length > 120) {
+      throw new ErroDominio("CONTATO_INVALIDO", "O contato deve ter entre 5 e 120 caracteres.");
+    }
+    this._id = props.id;
+    this._nome = nomeLimpo;
+    this._cpf = cpfLimpo;
+    this._contato = contatoLimpo;
+  }
+  public get id(): number {
+    return this._id;
+  }
+  public get nome(): string {
+    return this._nome;
+  }
+  public get cpf(): string {
+    return this._cpf;
+  }
+  public get contato(): string {
+    return this._contato;
+  }
+  public cpfMascarado(): string {
+    return mascararCpf(this._cpf);
+  }
+}

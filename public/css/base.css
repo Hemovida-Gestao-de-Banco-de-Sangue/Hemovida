@@ -1,22 +1,81 @@
-/* DONO: P4. CSS base acessível: contraste >= 4.5:1, foco visível, texto ampliável. */
+/* DONO: P4. Tokens de interface, CSS base acessível e aliases de compatibilidade. */
 :root {
-  --fundo: #ffffff;
-  --texto: #1a1a1a;
-  --destaque: #a1001f;
-  --foco: #0b57d0;
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+
+  --surface-page: #f7f5f5;
+  --surface-card: #ffffff;
+  --surface-elevated: #f5eff1;
+  --surface-brand: #46131f;
+
+  --text-primary: #25232a;
+  --text-secondary: #655f64;
+  --text-inverse: #ffffff;
+  --text-on-brand-muted: #ead9de;
+
+  --border-default: #ddd6d9;
+  --border-strong: #aaa0a4;
+
+  --red-700: #84233a;
+  --red-600: #c72c41;
+  --action-primary: var(--red-700);
+  --action-primary-hover: #6f1c30;
+  --action-primary-text: #ffffff;
+  --action-focus: #0b57d0;
+
+  --status-success: #176b52;
+  --status-success-bg: #e9f5ef;
+  --status-warning: #815200;
+  --status-warning-bg: #fff4dc;
+  --status-critical: #a3231c;
+  --status-critical-bg: #fcebea;
+  --status-info: #2b5f99;
+  --status-info-bg: #eaf2fb;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+
+  --control-height: 44px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Aliases usados pela fundação da primeira fase. */
+  --fundo: var(--surface-page);
+  --texto: var(--text-primary);
+  --destaque: var(--action-primary);
+  --foco: var(--action-focus);
+
   color-scheme: light;
 }
-* {
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  font-size: 1rem;
-  line-height: 1.5;
-  background: var(--fundo);
-  color: var(--texto);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  background: var(--surface-page);
+  color: var(--text-primary);
 }
+
 header,
 main,
 footer {
@@ -24,29 +83,74 @@ footer {
   margin: 0 auto;
   padding: 1rem;
 }
+
 h1 {
-  color: var(--destaque);
+  color: var(--action-primary);
 }
+
 nav a {
   margin-right: 1rem;
 }
+
 :focus-visible {
-  outline: 3px solid var(--foco);
+  outline: 3px solid var(--action-focus);
   outline-offset: 2px;
 }
+
 .pular {
   position: absolute;
+  z-index: 100;
   left: -999px;
   top: 0;
-  background: var(--fundo);
+  background: var(--surface-card);
+  color: var(--text-primary);
   padding: 0.5rem 1rem;
 }
+
 .pular:focus {
   left: 0;
 }
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
-    transition: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+/* Variante escura ativada pelo atributo do tema no elemento raiz. */
+:root[data-theme="dark"],
+:root[data-tema="escuro"] {
+  --surface-page: #181619;
+  --surface-card: #211d21;
+  --surface-elevated: #2c2429;
+  --surface-brand: #2c1019;
+
+  --text-primary: #f5edf0;
+  --text-secondary: #d0c2c7;
+  --text-inverse: #ffffff;
+  --text-on-brand-muted: #ead8de;
+
+  --border-default: #493d43;
+  --border-strong: #716169;
+
+  --red-700: #cf4762;
+  --red-600: #e05a71;
+  --action-primary: var(--red-700);
+  --action-primary-hover: #e05a71;
+  --action-primary-text: #ffffff;
+
+  --status-success: #7bd7af;
+  --status-success-bg: #1b392f;
+  --status-warning: #f1c35f;
+  --status-warning-bg: #403521;
+  --status-critical: #f17d73;
+  --status-critical-bg: #432624;
+  --status-info: #8eb7ed;
+  --status-info-bg: #22344a;
+
+  color-scheme: dark;
 }
