@@ -5,7 +5,7 @@ import { build, context } from "esbuild";
 const watch = process.argv.includes("--watch");
 
 /** @type {import("esbuild").BuildOptions} */
-const options = {
+const pagesOptions = {
   entryPoints: {
     main: "src/web/main.ts",
     login: "src/web/login.ts",
@@ -19,10 +19,25 @@ const options = {
   logLevel: "info",
 };
 
+/** @type {import("esbuild").BuildOptions} */
+const themeInitOptions = {
+  entryPoints: ["src/web/theme-init.ts"],
+  outfile: "public/js/theme-init.js",
+  bundle: true,
+  format: "iife",
+  target: "es2022",
+  sourcemap: false,
+  minify: !watch,
+  logLevel: "info",
+};
+
 if (watch) {
-  const ctx = await context(options);
-  await ctx.watch();
+  const [pagesCtx, themeCtx] = await Promise.all([
+    context(pagesOptions),
+    context(themeInitOptions),
+  ]);
+  await Promise.all([pagesCtx.watch(), themeCtx.watch()]);
   console.log("Observando src/web ... (Ctrl+C para sair)");
 } else {
-  await build(options);
+  await Promise.all([build(pagesOptions), build(themeInitOptions)]);
 }
