@@ -34,11 +34,11 @@ INSERT INTO public.bolsas_sangue (
   ('B-',  420, 'disponivel', 4, CURRENT_DATE - 7,  CURRENT_DATE + 28, NULL, NULL, NULL),
   ('AB+', 450, 'disponivel', 5, CURRENT_DATE - 3,  CURRENT_DATE + 32, NULL, NULL, NULL),
   ('AB-', 400, 'disponivel', 6, CURRENT_DATE - 8,  CURRENT_DATE + 27, NULL, NULL, NULL),
-  ('O+',  450, 'disponivel', 7, CURRENT_DATE - 1,  CURRENT_DATE + 34, NULL, NULL, NULL),
+  ('O+',  450, 'disponivel', 7, CURRENT_DATE,      CURRENT_DATE + 35, NULL, NULL, NULL),
   ('O+',  450, 'disponivel', 7, CURRENT_DATE - 2,  CURRENT_DATE + 33, NULL, NULL, NULL),
   ('O-',  450, 'disponivel', 8, CURRENT_DATE - 4,  CURRENT_DATE + 31, NULL, NULL, NULL),
 
-  ('O-',  450, 'disponivel', 8, CURRENT_DATE - 32, CURRENT_DATE + 3,  NULL, NULL, NULL),
+  ('O-',  450, 'disponivel', 8, CURRENT_DATE - 33, CURRENT_DATE + 2,  NULL, NULL, NULL),
 
   ('A-',  450, 'disponivel', 2, CURRENT_DATE - 40, CURRENT_DATE - 5,  NULL, NULL, NULL),
 
