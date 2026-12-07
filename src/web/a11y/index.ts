@@ -17,6 +17,47 @@ export function formatarCpfInput(valor: string): string {
   return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
 }
 
+/**
+ * Máscara inteligente de contato:
+ * - Quando contém apenas dígitos/caracteres de telefone, formata automaticamente como
+ *   `(DD) 9 XXXX-XXXX` (celular) ou `(DD) XXXX-XXXX` (fixo).
+ * - Quando contém letras, `@` ou outros caracteres de e-mail, preserva livremente sem máscara.
+ */
+export function formatarContatoInput(valor: string): string {
+  if (!valor) return "";
+
+  if (/[^\d()\s-]/.test(valor)) {
+    return valor.replace(/^\((\d{2})\)\s(\d)\s/, "$1$2").replace(/^\((\d{2})\)\s*/, "$1");
+  }
+
+  const digitos = valor.replace(/\D/g, "").slice(0, 11);
+  if (digitos.length === 0) return "";
+  if (digitos.length <= 2) return digitos;
+
+  const ddd = digitos.slice(0, 2);
+  const resto = digitos.slice(2);
+  const ehCelular = resto.startsWith("9") || digitos.length === 11;
+
+  if (ehCelular) {
+    if (resto.length === 1) return `(${ddd}) ${resto}`;
+    if (resto.length <= 5) return `(${ddd}) ${resto.slice(0, 1)} ${resto.slice(1)}`;
+    return `(${ddd}) ${resto.slice(0, 1)} ${resto.slice(1, 5)}-${resto.slice(5)}`;
+  }
+
+  if (resto.length <= 4) return `(${ddd}) ${resto}`;
+  return `(${ddd}) ${resto.slice(0, 4)}-${resto.slice(4)}`;
+}
+
+export function validarContato(valor: string): boolean {
+  const limpo = valor.trim();
+  if (limpo.length < 5 || limpo.length > 120) return false;
+  if (/[^\d()\s-]/.test(limpo)) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(limpo);
+  }
+  const digitos = limpo.replace(/\D/g, "");
+  return digitos.length === 10 || digitos.length === 11;
+}
+
 export function exibirErroCampo(campo: HTMLElement, idErro: string, mensagem: string): void {
   campo.setAttribute("aria-invalid", "true");
   const span = document.getElementById(idErro);

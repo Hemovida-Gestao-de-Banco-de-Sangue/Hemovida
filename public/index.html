@@ -202,6 +202,23 @@
             </div>
 
             <div class="topbar-acoes">
+              <button
+                id="btn-atualizar-agora"
+                type="button"
+                class="btn btn-secundario btn-icone"
+                aria-label="Atualizar dados agora"
+                title="Atualizar dados agora"
+              >
+                <img
+                  src="/img/icons/refresh.svg"
+                  alt=""
+                  aria-hidden="true"
+                  class="icone-ui"
+                  width="20"
+                  height="20"
+                />
+              </button>
+
               <div id="notificacoes-wrapper" class="notificacoes-wrapper">
                 <button
                   id="btn-alertas"
@@ -287,9 +304,6 @@
               </div>
 
               <div class="view-acoes">
-                <button id="btn-atualizar-agora" type="button" class="btn btn-secundario">
-                  Atualizar agora
-                </button>
                 <button
                   id="btn-atalho-saida"
                   type="button"
@@ -450,12 +464,12 @@
                       height="20"
                     />
                     <label for="busca-doadores" class="sr-only"
-                      >Buscar doador por nome, ID, CPF ou contato</label
+                      >Buscar doador por nome, CPF ou contato</label
                     >
                     <input
                       id="busca-doadores"
                       type="search"
-                      placeholder="Buscar por nome, ID, CPF mascarado ou contato..."
+                      placeholder="Buscar por nome, CPF mascarado ou contato..."
                       autocomplete="off"
                     />
                   </div>
@@ -488,18 +502,24 @@
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">ID</th>
                         <th scope="col">Nome</th>
                         <th scope="col">Tipo</th>
                         <th scope="col">CPF</th>
                         <th scope="col">Contato</th>
                         <th scope="col">Termo LGPD</th>
-                        <th scope="col">Ações</th>
+                        <th scope="col" class="col-acoes">Ações</th>
                       </tr>
                     </thead>
                     <tbody id="lista-doadores"></tbody>
                   </table>
                 </div>
+
+                <nav
+                  id="paginacao-doadores"
+                  class="paginacao-tabela"
+                  aria-label="Paginação de doadores"
+                  hidden
+                ></nav>
               </section>
             </div>
           </section>
@@ -642,12 +662,19 @@
                       <th scope="col">Status</th>
                       <th scope="col">Coleta</th>
                       <th scope="col">Validade</th>
-                      <th scope="col">Motivo / Ação</th>
+                      <th scope="col" class="col-acoes">Motivo / Ação</th>
                     </tr>
                   </thead>
                   <tbody id="lista-bolsas"></tbody>
                 </table>
               </div>
+
+              <nav
+                id="paginacao-bolsas"
+                class="paginacao-tabela"
+                aria-label="Paginação do estoque de bolsas"
+                hidden
+              ></nav>
             </section>
           </section>
 
@@ -740,6 +767,13 @@
                       <tbody id="tabela-saida-bolsas"></tbody>
                     </table>
                   </div>
+
+                  <nav
+                    id="paginacao-saida"
+                    class="paginacao-tabela"
+                    aria-label="Paginação de bolsas disponíveis para saída"
+                    hidden
+                  ></nav>
                 </section>
               </div>
 
@@ -900,7 +934,7 @@
                         id="doador-contato"
                         name="contato"
                         type="text"
-                        placeholder="(11) 99999-0000 ou nome@exemplo.org"
+                        placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
                         required
                         minlength="5"
                         maxlength="120"
@@ -1223,6 +1257,13 @@
                   <tbody id="lista-auditoria"></tbody>
                 </table>
               </div>
+
+              <nav
+                id="paginacao-auditoria"
+                class="paginacao-tabela"
+                aria-label="Paginação de registros de auditoria"
+                hidden
+              ></nav>
             </section>
           </section>
 
@@ -1336,7 +1377,7 @@
                         id="func-contato"
                         name="contato"
                         type="text"
-                        placeholder="Telefone ou e-mail de contato"
+                        placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
                         required
                         minlength="5"
                         maxlength="120"
@@ -1418,12 +1459,19 @@
                       <th scope="col">Contato</th>
                       <th scope="col">Perfil</th>
                       <th scope="col">Situação</th>
-                      <th scope="col">Ação</th>
+                      <th scope="col" class="col-acoes">Ação</th>
                     </tr>
                   </thead>
                   <tbody id="lista-funcionarios"></tbody>
                 </table>
               </div>
+
+              <nav
+                id="paginacao-funcionarios"
+                class="paginacao-tabela"
+                aria-label="Paginação de funcionários"
+                hidden
+              ></nav>
             </section>
           </section>
 

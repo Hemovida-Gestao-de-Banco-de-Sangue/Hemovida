@@ -29,6 +29,96 @@ const ROTULOS_STATUS: Record<BolsaDTO["status"], string> = {
 /** Referência operacional demonstrativa (alinhada à regra de nível crítico <= 1 bolsa). */
 const REFERENCIA_MINIMA_BOLSAS = 2;
 
+export const ITENS_POR_PAGINA = 20;
+
+export interface ResultadoPaginacao<T> {
+  itens: T[];
+  paginaAtual: number;
+  totalPaginas: number;
+  totalItens: number;
+  inicio: number;
+  fim: number;
+}
+
+export function paginarLista<T>(
+  itens: readonly T[],
+  paginaAtual: number,
+  porPagina = ITENS_POR_PAGINA,
+): ResultadoPaginacao<T> {
+  const tamanhoPagina = Math.max(1, Math.floor(porPagina));
+  const totalItens = itens.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalItens / tamanhoPagina));
+  const paginaSegura = Math.min(Math.max(1, Math.floor(paginaAtual)), totalPaginas);
+  const indiceInicial = (paginaSegura - 1) * tamanhoPagina;
+  const indiceFinal = Math.min(indiceInicial + tamanhoPagina, totalItens);
+
+  return {
+    itens: itens.slice(indiceInicial, indiceFinal),
+    paginaAtual: paginaSegura,
+    totalPaginas,
+    totalItens,
+    inicio: totalItens === 0 ? 0 : indiceInicial + 1,
+    fim: indiceFinal,
+  };
+}
+
+export function renderizarPaginacao(
+  container: HTMLElement | null,
+  paginacao: Pick<
+    ResultadoPaginacao<unknown>,
+    "paginaAtual" | "totalPaginas" | "totalItens" | "inicio" | "fim"
+  >,
+  rotuloItens: string,
+  aoMudarPagina: (novaPagina: number) => void,
+): void {
+  if (!container) return;
+  container.replaceChildren();
+
+  if (paginacao.totalPaginas <= 1) {
+    container.hidden = true;
+    return;
+  }
+
+  container.hidden = false;
+
+  const info = document.createElement("p");
+  info.className = "paginacao-info";
+  info.textContent = `Mostrando ${String(paginacao.inicio)}–${String(paginacao.fim)} de ${String(paginacao.totalItens)} ${rotuloItens}`;
+
+  const controles = document.createElement("div");
+  controles.className = "paginacao-controles";
+
+  const btnAnterior = document.createElement("button");
+  btnAnterior.type = "button";
+  btnAnterior.className = "btn btn-secundario btn-sm";
+  btnAnterior.textContent = "← Anterior";
+  btnAnterior.disabled = paginacao.paginaAtual <= 1;
+  btnAnterior.addEventListener("click", () => {
+    if (paginacao.paginaAtual > 1) {
+      aoMudarPagina(paginacao.paginaAtual - 1);
+    }
+  });
+
+  const indicador = document.createElement("span");
+  indicador.className = "paginacao-pagina";
+  indicador.setAttribute("aria-live", "polite");
+  indicador.textContent = `Página ${String(paginacao.paginaAtual)} de ${String(paginacao.totalPaginas)}`;
+
+  const btnProximo = document.createElement("button");
+  btnProximo.type = "button";
+  btnProximo.className = "btn btn-secundario btn-sm";
+  btnProximo.textContent = "Próximo →";
+  btnProximo.disabled = paginacao.paginaAtual >= paginacao.totalPaginas;
+  btnProximo.addEventListener("click", () => {
+    if (paginacao.paginaAtual < paginacao.totalPaginas) {
+      aoMudarPagina(paginacao.paginaAtual + 1);
+    }
+  });
+
+  controles.append(btnAnterior, indicador, btnProximo);
+  container.append(info, controles);
+}
+
 export function formatarCodigoBolsa(id: number): string {
   return `HV-${String(id).padStart(4, "0")}`;
 }
@@ -412,16 +502,13 @@ export function renderizarDoadores(
   tbody.replaceChildren();
 
   if (doadores.length === 0) {
-    tbody.appendChild(criarLinhaVazia(7, "Nenhum doador encontrado para o filtro atual."));
+    tbody.appendChild(criarLinhaVazia(6, "Nenhum doador encontrado para o filtro atual."));
     return;
   }
 
   for (const d of doadores) {
     const tr = document.createElement("tr");
     const anonimizado = d.cpfMascarado === "***.***.***-**" || d.contato === "anonimizado";
-
-    const tdId = document.createElement("td");
-    tdId.textContent = `#${String(d.id)}`;
 
     const tdNome = document.createElement("td");
     tdNome.textContent = d.nome;
@@ -440,6 +527,7 @@ export function renderizarDoadores(
     tdTermo.textContent = `v${d.versaoTermo} · ${formatarDataBr(d.consentimentoEm)}`;
 
     const tdAcoes = document.createElement("td");
+    tdAcoes.className = "col-acoes";
     const grupo = document.createElement("div");
     grupo.className = "acoes-celula";
 
@@ -476,10 +564,12 @@ export function renderizarDoadores(
       } else {
         grupo.appendChild(criarBadge("Anonimizado", "neutro"));
       }
+    } else if (anonimizado) {
+      grupo.appendChild(criarBadge("Anonimizado", "neutro"));
     }
 
     tdAcoes.appendChild(grupo);
-    tr.append(tdId, tdNome, tdTipo, tdCpf, tdContato, tdTermo, tdAcoes);
+    tr.append(tdNome, tdTipo, tdCpf, tdContato, tdTermo, tdAcoes);
     tbody.appendChild(tr);
   }
 }
@@ -530,6 +620,7 @@ export function renderizarBolsas(
     tdVal.textContent = formatarDataBr(b.validade);
 
     const tdAcao = document.createElement("td");
+    tdAcao.className = "col-acoes";
     if (b.status === "disponivel" && podeBaixar) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -736,6 +827,7 @@ export function renderizarFuncionarios(
     );
 
     const tdAcao = document.createElement("td");
+    tdAcao.className = "col-acoes";
     if (f.id === usuarioAtualId) {
       tdAcao.appendChild(criarBadge("Sessão atual", "neutro"));
     } else {

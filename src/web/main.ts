@@ -28,9 +28,11 @@ import {
   exibirErroCampo,
   exibirToast,
   focarPrimeiroErro,
+  formatarContatoInput,
   formatarCpfInput,
   limparErrosFormulario,
   ocultarAlertaBanner,
+  validarContato,
   validarCpf,
   vincularLimpezaErroAoEditar,
 } from "./a11y/index.ts";
@@ -40,12 +42,15 @@ import {
   formatarDataBr,
   gerarNotificacoesEstoque,
   inicializarBotaoTema,
+  ITENS_POR_PAGINA,
+  paginarLista,
   renderizarAuditoria,
   renderizarBolsas,
   renderizarDoadores,
   renderizarEstoque,
   renderizarFuncionarios,
   renderizarMovimentacoes,
+  renderizarPaginacao,
   renderizarPainelAlertas,
   renderizarTabelaSaida,
   ROTULOS_MOTIVO,
@@ -118,14 +123,19 @@ interface EstadoApp {
   funcionarios: FuncionarioPublicoDTO[];
   buscaDoadores: string;
   filtroDoadoresTipo: TipoSanguineo | "";
+  paginaDoadores: number;
   buscaBolsas: string;
   filtroStatusBolsa: FiltroStatusBolsa;
   filtroTipoBolsa: TipoSanguineo | "";
+  paginaBolsas: number;
   buscaAuditoria: string;
   filtroAuditoriaEntidade: string;
+  paginaAuditoria: number;
+  paginaFuncionarios: number;
   saidaMotivo: MotivoBaixa;
   saidaFiltroTipo: TipoSanguineo | "";
   saidaSelecionadas: Set<number>;
+  paginaSaida: number;
   pollingId: number | null;
   assinaturaAlertasAtual: string;
   alertasLidosAssinatura: string;
@@ -241,14 +251,19 @@ const estado: EstadoApp = {
   funcionarios: [],
   buscaDoadores: "",
   filtroDoadoresTipo: "",
+  paginaDoadores: 1,
   buscaBolsas: "",
   filtroStatusBolsa: "todas",
   filtroTipoBolsa: "",
+  paginaBolsas: 1,
   buscaAuditoria: "",
   filtroAuditoriaEntidade: "",
+  paginaAuditoria: 1,
+  paginaFuncionarios: 1,
   saidaMotivo: "cirurgia",
   saidaFiltroTipo: "",
   saidaSelecionadas: new Set<number>(),
+  paginaSaida: 1,
   pollingId: null,
   assinaturaAlertasAtual: "",
   alertasLidosAssinatura: lerAlertasLidos(),
@@ -520,6 +535,7 @@ function atualizarPainelVisaoGeral(): void {
     renderizarEstoque(gridEstoque, est, (tipo) => {
       estado.filtroTipoBolsa = tipo;
       estado.filtroStatusBolsa = "disponivel";
+      estado.paginaBolsas = 1;
       atualizarBotoesFiltroBolsas();
       atualizarTabelaBolsas();
       navegarPara("bolsas", true, true);
@@ -533,6 +549,7 @@ function atualizarPainelVisaoGeral(): void {
     if (notif.tipo === "vencida") {
       estado.saidaMotivo = "descarte_vencimento";
       estado.saidaFiltroTipo = "";
+      estado.paginaSaida = 1;
       const selectMotivo = document.getElementById("saida-motivo");
       if (selectMotivo instanceof HTMLSelectElement) {
         selectMotivo.value = "descarte_vencimento";
@@ -563,6 +580,7 @@ function atualizarPainelVisaoGeral(): void {
     if (notif.tipo === "proxima") {
       estado.filtroStatusBolsa = "proxima";
       estado.filtroTipoBolsa = "";
+      estado.paginaBolsas = 1;
       atualizarBotoesFiltroBolsas();
       atualizarTabelaBolsas();
       navegarPara("bolsas", true, false);
@@ -578,6 +596,7 @@ function atualizarPainelVisaoGeral(): void {
     const primeiroCritico = est.itens.find((i) => i.nivelCritico);
     estado.filtroStatusBolsa = "disponivel";
     estado.filtroTipoBolsa = primeiroCritico ? primeiroCritico.tipo : "";
+    estado.paginaBolsas = 1;
     atualizarBotoesFiltroBolsas();
     atualizarTabelaBolsas();
     navegarPara("bolsas", true, true);
@@ -716,9 +735,19 @@ function atualizarResumoNovaBolsa(): void {
   }
 }
 
+function rolarParaListaSeNecessario(elementoId: string): void {
+  const el = document.getElementById(elementoId);
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  if (rect.top < 80) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 function atualizarTabelaDoadores(): void {
   const tbody = document.getElementById("lista-doadores");
   const contagem = document.getElementById("contagem-doadores");
+  const paginacaoEl = document.getElementById("paginacao-doadores");
   if (!tbody || !estado.usuario) return;
 
   const termo = estado.buscaDoadores.trim().toLowerCase();
@@ -731,16 +760,26 @@ function atualizarTabelaDoadores(): void {
       d.nome.toLowerCase().includes(termo) ||
       d.tipoSanguineo.toLowerCase().includes(termo) ||
       d.cpfMascarado.toLowerCase().includes(termo) ||
-      d.contato.toLowerCase().includes(termo) ||
-      String(d.id) === termo
+      d.contato.toLowerCase().includes(termo)
     );
   });
 
+  const pagina = paginarLista(filtrados, estado.paginaDoadores, ITENS_POR_PAGINA);
+  estado.paginaDoadores = pagina.paginaAtual;
+
   if (contagem) {
-    contagem.textContent = `${String(filtrados.length)} de ${String(estado.doadores.length)} doador(es) exibido(s)`;
+    if (pagina.totalPaginas > 1) {
+      const sufixoTotal =
+        filtrados.length !== estado.doadores.length
+          ? ` (${String(estado.doadores.length)} no total)`
+          : "";
+      contagem.textContent = `Exibindo ${String(pagina.inicio)}–${String(pagina.fim)} de ${String(filtrados.length)} doador(es)${sufixoTotal}`;
+    } else {
+      contagem.textContent = `${String(filtrados.length)} de ${String(estado.doadores.length)} doador(es) exibido(s)`;
+    }
   }
 
-  renderizarDoadores(tbody, filtrados, {
+  renderizarDoadores(tbody, pagina.itens, {
     ehAdmin: ehAdmin(estado.usuario.perfil),
     aoExportar: async (doador) => {
       await lidarExportarLgpd(doador);
@@ -756,6 +795,13 @@ function atualizarTabelaDoadores(): void {
       atualizarResumoNovaBolsa();
       navegarPara("cadastrar-bolsa", true, true);
     },
+  });
+
+  renderizarPaginacao(paginacaoEl, pagina, "doador(es)", (novaPagina) => {
+    estado.paginaDoadores = novaPagina;
+    atualizarTabelaDoadores();
+    anunciarStatus(`Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de doadores.`);
+    rolarParaListaSeNecessario("titulo-lista-doadores");
   });
 }
 
@@ -798,6 +844,7 @@ function construirFiltrosTipoBolsa(): void {
     btn.textContent = op.rotulo;
     btn.addEventListener("click", () => {
       estado.filtroTipoBolsa = op.valor;
+      estado.paginaBolsas = 1;
       atualizarBotoesFiltroBolsas();
       atualizarTabelaBolsas();
     });
@@ -808,6 +855,7 @@ function construirFiltrosTipoBolsa(): void {
 function atualizarTabelaBolsas(): void {
   const tbody = document.getElementById("lista-bolsas");
   const contagem = document.getElementById("contagem-bolsas");
+  const paginacaoEl = document.getElementById("paginacao-bolsas");
   if (!tbody || !estado.usuario) return;
 
   const termo = estado.buscaBolsas.trim().toLowerCase();
@@ -836,11 +884,22 @@ function atualizarTabelaBolsas(): void {
     return true;
   });
 
+  const pagina = paginarLista(filtradas, estado.paginaBolsas, ITENS_POR_PAGINA);
+  estado.paginaBolsas = pagina.paginaAtual;
+
   if (contagem) {
-    contagem.textContent = `${String(filtradas.length)} de ${String(estado.bolsas.length)} bolsa(s) exibida(s)`;
+    if (pagina.totalPaginas > 1) {
+      const sufixoTotal =
+        filtradas.length !== estado.bolsas.length
+          ? ` (${String(estado.bolsas.length)} no total)`
+          : "";
+      contagem.textContent = `Exibindo ${String(pagina.inicio)}–${String(pagina.fim)} de ${String(filtradas.length)} bolsa(s)${sufixoTotal}`;
+    } else {
+      contagem.textContent = `${String(filtradas.length)} de ${String(estado.bolsas.length)} bolsa(s) exibida(s)`;
+    }
   }
 
-  renderizarBolsas(tbody, filtradas, podeBaixarBolsas(estado.usuario.perfil), (bolsa) => {
+  renderizarBolsas(tbody, pagina.itens, podeBaixarBolsas(estado.usuario.perfil), (bolsa) => {
     estado.saidaSelecionadas.clear();
     const motivoSugerido: MotivoBaixa = bolsa.vencida ? "descarte_vencimento" : "cirurgia";
     estado.saidaMotivo = motivoSugerido;
@@ -853,15 +912,26 @@ function atualizarTabelaBolsas(): void {
     if (selectTipo instanceof HTMLSelectElement) {
       selectTipo.value = "";
     }
+    const disponiveisSaida = estado.bolsas.filter((b) => b.status === "disponivel");
+    const indiceBolsa = disponiveisSaida.findIndex((b) => b.id === bolsa.id);
+    estado.paginaSaida = indiceBolsa >= 0 ? Math.floor(indiceBolsa / ITENS_POR_PAGINA) + 1 : 1;
     estado.saidaSelecionadas.add(bolsa.id);
     atualizarSecaoSaida();
     navegarPara("saida", true, true);
+  });
+
+  renderizarPaginacao(paginacaoEl, pagina, "bolsa(s)", (novaPagina) => {
+    estado.paginaBolsas = novaPagina;
+    atualizarTabelaBolsas();
+    anunciarStatus(`Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de bolsas.`);
+    rolarParaListaSeNecessario("titulo-lista-bolsas");
   });
 }
 
 function atualizarTabelaAuditoria(): void {
   const tbody = document.getElementById("lista-auditoria");
   const contagem = document.getElementById("contagem-auditoria");
+  const paginacaoEl = document.getElementById("paginacao-auditoria");
   if (!tbody) return;
 
   const termo = estado.buscaAuditoria.trim().toLowerCase();
@@ -883,24 +953,50 @@ function atualizarTabelaAuditoria(): void {
     return alvo.includes(termo);
   });
 
+  const pagina = paginarLista(filtrados, estado.paginaAuditoria, ITENS_POR_PAGINA);
+  estado.paginaAuditoria = pagina.paginaAtual;
+
   if (contagem) {
-    contagem.textContent = `${String(filtrados.length)} de ${String(estado.auditoria.length)} evento(s) exibido(s)`;
+    if (pagina.totalPaginas > 1) {
+      const sufixoTotal =
+        filtrados.length !== estado.auditoria.length
+          ? ` (${String(estado.auditoria.length)} no total)`
+          : "";
+      contagem.textContent = `Exibindo ${String(pagina.inicio)}–${String(pagina.fim)} de ${String(filtrados.length)} evento(s)${sufixoTotal}`;
+    } else {
+      contagem.textContent = `${String(filtrados.length)} de ${String(estado.auditoria.length)} evento(s) exibido(s)`;
+    }
   }
 
-  renderizarAuditoria(tbody, filtrados);
+  renderizarAuditoria(tbody, pagina.itens);
+
+  renderizarPaginacao(paginacaoEl, pagina, "evento(s)", (novaPagina) => {
+    estado.paginaAuditoria = novaPagina;
+    atualizarTabelaAuditoria();
+    anunciarStatus(`Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de auditoria.`);
+    rolarParaListaSeNecessario("titulo-tabela-auditoria");
+  });
 }
 
 function atualizarTabelaFuncionarios(): void {
   const tbody = document.getElementById("lista-funcionarios");
   const contagem = document.getElementById("contagem-funcionarios");
+  const paginacaoEl = document.getElementById("paginacao-funcionarios");
   if (!tbody || !estado.usuario) return;
+
+  const pagina = paginarLista(estado.funcionarios, estado.paginaFuncionarios, ITENS_POR_PAGINA);
+  estado.paginaFuncionarios = pagina.paginaAtual;
 
   if (contagem) {
     const ativos = estado.funcionarios.filter((f) => f.ativo).length;
-    contagem.textContent = `${String(estado.funcionarios.length)} funcionário(s) (${String(ativos)} ativo(s))`;
+    if (pagina.totalPaginas > 1) {
+      contagem.textContent = `Exibindo ${String(pagina.inicio)}–${String(pagina.fim)} de ${String(estado.funcionarios.length)} funcionário(s) (${String(ativos)} ativo(s))`;
+    } else {
+      contagem.textContent = `${String(estado.funcionarios.length)} funcionário(s) (${String(ativos)} ativo(s))`;
+    }
   }
 
-  renderizarFuncionarios(tbody, estado.funcionarios, estado.usuario.id, async (func) => {
+  renderizarFuncionarios(tbody, pagina.itens, estado.usuario.id, async (func) => {
     const novoEstado = !func.ativo;
     const ok = await confirmarEmModal(
       novoEstado ? `Reativar ${func.nome}?` : `Desativar ${func.nome}?`,
@@ -925,10 +1021,20 @@ function atualizarTabelaFuncionarios(): void {
       );
     }
   });
+
+  renderizarPaginacao(paginacaoEl, pagina, "funcionário(s)", (novaPagina) => {
+    estado.paginaFuncionarios = novaPagina;
+    atualizarTabelaFuncionarios();
+    anunciarStatus(
+      `Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de funcionários.`,
+    );
+    rolarParaListaSeNecessario("titulo-lista-funcionarios");
+  });
 }
 
 function atualizarSecaoSaida(): void {
   const tbody = document.getElementById("tabela-saida-bolsas");
+  const paginacaoEl = document.getElementById("paginacao-saida");
   if (!tbody || !estado.usuario) return;
 
   const disponiveis = estado.bolsas.filter((b) => {
@@ -944,10 +1050,13 @@ function atualizarSecaoSaida(): void {
     if (!idsValidos.has(id)) estado.saidaSelecionadas.delete(id);
   }
 
+  const pagina = paginarLista(disponiveis, estado.paginaSaida, ITENS_POR_PAGINA);
+  estado.paginaSaida = pagina.paginaAtual;
+
   const podeBaixar = podeBaixarBolsas(estado.usuario.perfil);
   renderizarTabelaSaida(
     tbody,
-    disponiveis,
+    pagina.itens,
     estado.saidaMotivo,
     estado.saidaSelecionadas,
     podeBaixar,
@@ -961,6 +1070,15 @@ function atualizarSecaoSaida(): void {
       atualizarSecaoSaida();
     },
   );
+
+  renderizarPaginacao(paginacaoEl, pagina, "bolsa(s) disponível(is)", (novaPagina) => {
+    estado.paginaSaida = novaPagina;
+    atualizarSecaoSaida();
+    anunciarStatus(
+      `Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de bolsas disponíveis.`,
+    );
+    rolarParaListaSeNecessario("titulo-selecionar-bolsas");
+  });
 
   atualizarResumoSaida();
 }
@@ -1152,12 +1270,19 @@ async function lidarAnonimizarLgpd(doador: DoadorPublicoDTO): Promise<void> {
 function configurarFormularioDoador(): void {
   const form = document.getElementById("form-doador");
   const cpfInput = document.getElementById("doador-cpf");
+  const contatoInput = document.getElementById("doador-contato");
   const btnSalvar = document.getElementById("btn-salvar-doador");
   const alerta = document.getElementById("alerta-global");
 
   if (cpfInput instanceof HTMLInputElement) {
     cpfInput.addEventListener("input", () => {
       cpfInput.value = formatarCpfInput(cpfInput.value);
+    });
+  }
+
+  if (contatoInput instanceof HTMLInputElement) {
+    contatoInput.addEventListener("input", () => {
+      contatoInput.value = formatarContatoInput(contatoInput.value);
     });
   }
 
@@ -1213,8 +1338,12 @@ function configurarFormularioDoador(): void {
         exibirErroCampo(tipoEl, "erro-doador-tipo", "Selecione o tipo sanguíneo.");
         valido = false;
       }
-      if (contato.length < 5 || contato.length > 120) {
-        exibirErroCampo(contatoEl, "erro-doador-contato", "Informe telefone ou e-mail válido.");
+      if (!validarContato(contato)) {
+        exibirErroCampo(
+          contatoEl,
+          "erro-doador-contato",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+        );
         valido = false;
       }
       if (!consentimentoLgpd) {
@@ -1411,12 +1540,19 @@ function configurarFormularioBolsa(): void {
 function configurarFormularioFuncionario(): void {
   const form = document.getElementById("form-funcionario");
   const cpfInput = document.getElementById("func-cpf");
+  const contatoInput = document.getElementById("func-contato");
   const btnSalvar = document.getElementById("btn-salvar-funcionario");
   const alerta = document.getElementById("alerta-global");
 
   if (cpfInput instanceof HTMLInputElement) {
     cpfInput.addEventListener("input", () => {
       cpfInput.value = formatarCpfInput(cpfInput.value);
+    });
+  }
+
+  if (contatoInput instanceof HTMLInputElement) {
+    contatoInput.addEventListener("input", () => {
+      contatoInput.value = formatarContatoInput(contatoInput.value);
     });
   }
 
@@ -1475,8 +1611,12 @@ function configurarFormularioFuncionario(): void {
         exibirErroCampo(senhaEl, "erro-func-senha", "A senha deve ter entre 8 e 128 caracteres.");
         valido = false;
       }
-      if (contato.length < 5 || contato.length > 120) {
-        exibirErroCampo(contatoEl, "erro-func-contato", "Informe telefone ou e-mail válido.");
+      if (!validarContato(contato)) {
+        exibirErroCampo(
+          contatoEl,
+          "erro-func-contato",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+        );
         valido = false;
       }
       if (!perfil) {
@@ -1624,6 +1764,7 @@ function configurarSaidaBolsas(): void {
   if (selectMotivo instanceof HTMLSelectElement) {
     selectMotivo.addEventListener("change", () => {
       estado.saidaMotivo = selectMotivo.value as MotivoBaixa;
+      estado.paginaSaida = 1;
       atualizarSecaoSaida();
     });
   }
@@ -1631,6 +1772,7 @@ function configurarSaidaBolsas(): void {
   if (selectTipo instanceof HTMLSelectElement) {
     selectTipo.addEventListener("change", () => {
       estado.saidaFiltroTipo = selectTipo.value as TipoSanguineo | "";
+      estado.paginaSaida = 1;
       atualizarSecaoSaida();
     });
   }
@@ -1773,6 +1915,7 @@ function configurarNavegacaoEControles(): void {
         const valor = btn.dataset["filtroStatus"] as FiltroStatusBolsa | undefined;
         if (!valor) return;
         estado.filtroStatusBolsa = valor;
+        estado.paginaBolsas = 1;
         atualizarBotoesFiltroBolsas();
         atualizarTabelaBolsas();
       });
@@ -1783,6 +1926,7 @@ function configurarNavegacaoEControles(): void {
   if (buscaDoadoresInput instanceof HTMLInputElement) {
     buscaDoadoresInput.addEventListener("input", () => {
       estado.buscaDoadores = buscaDoadoresInput.value;
+      estado.paginaDoadores = 1;
       atualizarTabelaDoadores();
     });
   }
@@ -1790,12 +1934,14 @@ function configurarNavegacaoEControles(): void {
   if (filtroDoadoresTipo instanceof HTMLSelectElement) {
     filtroDoadoresTipo.addEventListener("change", () => {
       estado.filtroDoadoresTipo = filtroDoadoresTipo.value as TipoSanguineo | "";
+      estado.paginaDoadores = 1;
       atualizarTabelaDoadores();
     });
   }
   document.getElementById("btn-limpar-filtro-doadores")?.addEventListener("click", () => {
     estado.buscaDoadores = "";
     estado.filtroDoadoresTipo = "";
+    estado.paginaDoadores = 1;
     if (buscaDoadoresInput instanceof HTMLInputElement) buscaDoadoresInput.value = "";
     if (filtroDoadoresTipo instanceof HTMLSelectElement) filtroDoadoresTipo.value = "";
     atualizarTabelaDoadores();
@@ -1806,6 +1952,7 @@ function configurarNavegacaoEControles(): void {
   if (buscaBolsasInput instanceof HTMLInputElement) {
     buscaBolsasInput.addEventListener("input", () => {
       estado.buscaBolsas = buscaBolsasInput.value;
+      estado.paginaBolsas = 1;
       atualizarTabelaBolsas();
     });
   }
@@ -1813,6 +1960,7 @@ function configurarNavegacaoEControles(): void {
     estado.buscaBolsas = "";
     estado.filtroStatusBolsa = "todas";
     estado.filtroTipoBolsa = "";
+    estado.paginaBolsas = 1;
     if (buscaBolsasInput instanceof HTMLInputElement) buscaBolsasInput.value = "";
     atualizarBotoesFiltroBolsas();
     atualizarTabelaBolsas();
@@ -1823,6 +1971,7 @@ function configurarNavegacaoEControles(): void {
   if (buscaAuditoriaInput instanceof HTMLInputElement) {
     buscaAuditoriaInput.addEventListener("input", () => {
       estado.buscaAuditoria = buscaAuditoriaInput.value;
+      estado.paginaAuditoria = 1;
       atualizarTabelaAuditoria();
     });
   }
@@ -1830,12 +1979,14 @@ function configurarNavegacaoEControles(): void {
   if (filtroAuditoriaEntidade instanceof HTMLSelectElement) {
     filtroAuditoriaEntidade.addEventListener("change", () => {
       estado.filtroAuditoriaEntidade = filtroAuditoriaEntidade.value;
+      estado.paginaAuditoria = 1;
       atualizarTabelaAuditoria();
     });
   }
   document.getElementById("btn-limpar-filtro-auditoria")?.addEventListener("click", () => {
     estado.buscaAuditoria = "";
     estado.filtroAuditoriaEntidade = "";
+    estado.paginaAuditoria = 1;
     if (buscaAuditoriaInput instanceof HTMLInputElement) buscaAuditoriaInput.value = "";
     if (filtroAuditoriaEntidade instanceof HTMLSelectElement) filtroAuditoriaEntidade.value = "";
     atualizarTabelaAuditoria();
@@ -1886,8 +2037,22 @@ function configurarNavegacaoEControles(): void {
     }
   });
 
-  document.getElementById("btn-atualizar-agora")?.addEventListener("click", () => {
-    void recarregarDados(false);
+  const btnAtualizar = document.getElementById("btn-atualizar-agora");
+  btnAtualizar?.addEventListener("click", () => {
+    void (async () => {
+      if (btnAtualizar instanceof HTMLButtonElement) {
+        btnAtualizar.disabled = true;
+        btnAtualizar.classList.add("atualizando");
+      }
+      try {
+        await recarregarDados(false);
+      } finally {
+        if (btnAtualizar instanceof HTMLButtonElement) {
+          btnAtualizar.disabled = false;
+          btnAtualizar.classList.remove("atualizando");
+        }
+      }
+    })();
   });
 
   document.getElementById("btn-logout")?.addEventListener("click", () => {
