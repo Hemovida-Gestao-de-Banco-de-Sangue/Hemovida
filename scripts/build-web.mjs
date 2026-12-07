@@ -9,6 +9,7 @@ const pagesOptions = {
   entryPoints: {
     main: "src/web/main.ts",
     login: "src/web/login.ts",
+    privacidade: "src/web/privacidade.ts",
   },
   outdir: "public/js",
   bundle: true,

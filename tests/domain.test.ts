@@ -73,7 +73,37 @@ describe("Pessoa, Doador e Funcionario", () => {
 
     expect(coletor.podeExecutar("doadores:cadastrar")).toBe(true);
     expect(coletor.podeExecutar("bolsas:baixar")).toBe(false);
+    expect(coletor.podeExecutar("auditoria:listar")).toBe(false);
     expect(inativo.podeExecutar("estoque:visualizar")).toBe(false);
+
+    const gestor = new Funcionario({
+      id: 5,
+      nome: "Helena Gestora",
+      cpf: "52998224725",
+      contato: "gestor@example.org",
+      perfil: "gestor",
+      ativo: true,
+      authUserId: "auth-gestor",
+    });
+    expect(gestor.podeExecutar("auditoria:listar")).toBe(true);
+    expect(gestor.podeExecutar("estoque:visualizar")).toBe(false);
+    expect(gestor.podeExecutar("doadores:listar")).toBe(false);
+    expect(gestor.podeExecutar("bolsas:listar")).toBe(false);
+    expect(gestor.podeExecutar("funcionarios:gerenciar")).toBe(false);
+    expect(gestor.podeExecutar("configuracoes:gerenciar")).toBe(false);
+
+    const admin = new Funcionario({
+      id: 6,
+      nome: "Marina Admin",
+      cpf: "52998224725",
+      contato: "admin@example.org",
+      perfil: "admin",
+      ativo: true,
+      authUserId: "auth-admin",
+    });
+    expect(admin.podeExecutar("auditoria:listar")).toBe(true);
+    expect(admin.podeExecutar("funcionarios:gerenciar")).toBe(true);
+    expect(admin.podeExecutar("configuracoes:gerenciar")).toBe(true);
   });
 });
 
@@ -127,11 +157,19 @@ describe("BolsaSangue", () => {
     expect(bolsa.toDTO(referencia).proximaVencimento).toBe(true);
   });
 
-  it("rejeita volume e validade inválidos", () => {
+  it("rejeita volume e validade inválidos e respeita limite configurável de volume e alerta", () => {
     expect(() => criarBolsa({ volumeMl: 0 })).toThrow(/volume/i);
     expect(() => criarBolsa({ validade: "2026-02-30" })).toThrow(/data/i);
     expect(() => criarBolsa({ dataColeta: "2026-12-20", validade: "2026-12-19" })).toThrow(
       /anterior/i,
     );
+    const bolsaAmpliada = criarBolsa({
+      volumeMl: 750,
+      volumeMaximoPermitido: 800,
+      validade: "2026-12-15",
+    });
+    expect(bolsaAmpliada.volumeMl).toBe(750);
+    expect(bolsaAmpliada.estaProximaVencimento(referencia, 5)).toBe(false);
+    expect(bolsaAmpliada.estaProximaVencimento(referencia, 10)).toBe(true);
   });
 });

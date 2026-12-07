@@ -1,6 +1,6 @@
 import type { MotivoBaixa, StatusBolsa, TipoSanguineo } from "../../shared/tipos.ts";
-import { obterSupabaseAdmin } from "../lib/supabase.js";
-import { ErroAplicacao } from "../middleware/erros.js";
+import { obterSupabaseAdmin } from "../lib/supabase.ts";
+import { ErroAplicacao } from "../middleware/erros.ts";
 
 export interface BolsaRegistroDB {
   id: number;
@@ -26,9 +26,9 @@ export interface InserirBolsaDB {
 
 export interface AtualizarBaixaBolsaDB {
   status: StatusBolsa;
-  motivo_baixa: MotivoBaixa;
-  baixada_em: string;
-  baixada_por: number;
+  motivo_baixa: MotivoBaixa | null;
+  baixada_em: string | null;
+  baixada_por: number | null;
 }
 
 export async function listarBolsasDB(): Promise<BolsaRegistroDB[]> {
@@ -100,19 +100,20 @@ export async function inserirBolsaDB(nova: InserirBolsaDB): Promise<BolsaRegistr
   return data;
 }
 
-export async function atualizarBaixaBolsaDB(
+export async function atualizarBaixaBolsaSeDisponivelDB(
   id: number,
   dados: AtualizarBaixaBolsaDB,
-): Promise<BolsaRegistroDB> {
+): Promise<BolsaRegistroDB | null> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
     .from("bolsas_sangue")
     .update(dados)
     .eq("id", id)
+    .eq("status", "disponivel")
     .select(
       "id, tipo, volume_ml, status, doador_id, data_coleta, validade, motivo_baixa, baixada_em, baixada_por",
     )
-    .single<BolsaRegistroDB>();
+    .maybeSingle<BolsaRegistroDB>();
 
   if (error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar baixa da bolsa.");

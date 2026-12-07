@@ -1,4 +1,11 @@
-import type { MotivoBaixa, StatusBolsa, TipoSanguineo } from "../../shared/tipos.ts";
+import type {
+  LimitesEstoqueDTO,
+  MotivoBaixa,
+  PerfilFuncionario,
+  RegistroAuditoriaDTO,
+  StatusBolsa,
+  TipoSanguineo,
+} from "../../shared/tipos.ts";
 
 export interface DoadorRegistroDB {
   id: number;
@@ -36,6 +43,26 @@ export type BaixaBolsaDB = Pick<
   "status" | "motivo_baixa" | "baixada_em" | "baixada_por"
 >;
 
+export interface FuncionarioRegistroDB {
+  id: number;
+  auth_user_id: string;
+  nome: string;
+  cpf: string;
+  contato: string;
+  perfil: PerfilFuncionario;
+  ativo: boolean;
+  criado_em?: string;
+}
+
+export interface NovoFuncionarioDB {
+  auth_user_id: string;
+  nome: string;
+  cpf: string;
+  contato: string;
+  perfil: PerfilFuncionario;
+  ativo: boolean;
+}
+
 export interface RepositorioDoadores {
   listar(): Promise<DoadorRegistroDB[]>;
   buscarPorId(id: number): Promise<DoadorRegistroDB | null>;
@@ -55,6 +82,20 @@ export interface RepositorioBolsas {
   baixarSeDisponivel(id: number, baixa: BaixaBolsaDB): Promise<BolsaRegistroDB | null>;
 }
 
+export interface RepositorioFuncionarios {
+  listar(): Promise<FuncionarioRegistroDB[]>;
+  buscarPorId(id: number): Promise<FuncionarioRegistroDB | null>;
+  inserir(novo: NovoFuncionarioDB): Promise<FuncionarioRegistroDB>;
+  atualizarAtivo(id: number, ativo: boolean): Promise<FuncionarioRegistroDB | null>;
+  criarUsuarioAuth(email: string, senha: string): Promise<string>;
+  removerUsuarioAuth(authUserId: string): Promise<void>;
+}
+
+export interface RepositorioConfiguracoes {
+  obterLimites(): Promise<LimitesEstoqueDTO>;
+  salvarLimites(limites: LimitesEstoqueDTO, funcionarioId: number): Promise<LimitesEstoqueDTO>;
+}
+
 export type AcaoAuditoria =
   | "LEITURA_DOADORES"
   | "CADASTRO_DOADOR"
@@ -63,15 +104,20 @@ export type AcaoAuditoria =
   | "REGISTRO_BOLSA"
   | "BAIXA_BOLSA_CIRURGIA"
   | "BAIXA_BOLSA_DESCARTE_VENCIMENTO"
-  | "BAIXA_BOLSA_DESCARTE_INAPTIDAO";
+  | "BAIXA_BOLSA_DESCARTE_INAPTIDAO"
+  | "CADASTRO_FUNCIONARIO"
+  | "ALTERACAO_STATUS_FUNCIONARIO"
+  | "ATUALIZACAO_LIMITES_ESTOQUE"
+  | "LEITURA_AUDITORIA";
 
 export interface EventoAuditoria {
   funcionarioId: number;
   acao: AcaoAuditoria;
-  entidade: "doadores" | "bolsas_sangue";
+  entidade: "doadores" | "bolsas_sangue" | "funcionarios" | "configuracoes_estoque" | "auditoria";
   entidadeId: number | null;
 }
 
 export interface RepositorioAuditoria {
   registrar(evento: EventoAuditoria): Promise<void>;
+  listar?(limite?: number): Promise<RegistroAuditoriaDTO[]>;
 }

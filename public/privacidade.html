@@ -4,81 +4,124 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Política de Privacidade e LGPD — Hemovida</title>
-    <script src="theme-init.js"></script>
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/components.css" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/components.css" />
   </head>
   <body>
     <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
 
-    <header class="site-header">
-      <div class="container header-flex">
-        <div>
-          <h1>Hemovida</h1>
-          <p class="subtitulo">Transparência e Proteção de Dados (LGPD)</p>
+    <header class="privacidade-header">
+      <div class="privacidade-header-inner">
+        <div class="marca-bloco">
+          <img
+            src="/img/logo-hemovida.svg"
+            alt="Logotipo Hemovida"
+            class="marca-logo-svg"
+            width="44"
+            height="44"
+          />
+          <div>
+            <h1>HEMOVIDA</h1>
+            <p>Transparência e Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018)</p>
+          </div>
         </div>
-        <nav aria-label="Navegação principal">
-          <ul>
-            <li><a href="index.html">Voltar ao painel</a></li>
-            <li><a href="login.html">Acesso de funcionários</a></li>
-          </ul>
+        <nav class="privacidade-nav" aria-label="Navegação principal">
+          <a href="/">Voltar ao painel</a>
+          <a href="/login.html">Acesso de funcionários</a>
+          <button
+            id="btn-tema"
+            type="button"
+            class="btn btn-secundario btn-sm"
+            aria-pressed="false"
+          >
+            ☾ Tema escuro
+          </button>
         </nav>
       </div>
     </header>
 
-    <main id="conteudo-principal" class="container" tabindex="-1">
-      <section class="card" aria-labelledby="titulo-lgpd">
-        <h2 id="titulo-lgpd">Política de Privacidade e Transparência (LGPD)</h2>
+    <main id="conteudo-principal" class="privacidade-main" tabindex="-1">
+      <section class="card-painel" aria-labelledby="titulo-lgpd">
+        <p class="texto-kicker">Versão 1.0.0 · Transparência</p>
+        <h2 id="titulo-lgpd">Política de Privacidade e Proteção de Dados</h2>
         <p>
           Esta política descreve como o <strong>Hemovida</strong> trata dados pessoais e dados
-          pessoais sensíveis no contexto da gestão hemoterápica (versão da política: 1.0.0).
+          pessoais sensíveis no contexto da gestão hemoterápica, com finalidade acadêmica e
+          educacional.
         </p>
 
-        <h3>1. Dados coletados e finalidade exclusiva</h3>
+        <h3>1. Dados coletados e finalidade exclusiva (Art. 6º)</h3>
         <p>
-          Coletamos <strong>nome</strong>, <strong>CPF</strong>, <strong>contato</strong> e
-          <strong>tipo sanguíneo</strong> (dado sensível de saúde) com a finalidade exclusiva de
-          <strong>gestão de hemoterapia</strong>, incluindo cadastro de doadores voluntários,
+          Coletamos apenas os dados estritamente necessários: <strong>nome completo</strong>,
+          <strong>CPF</strong>, <strong>contato</strong> e <strong>tipo sanguíneo</strong> (dado
+          pessoal sensível referente à saúde) exclusivamente para gestão de doações voluntárias,
           registro de coletas, controle de validade/baixa de bolsas e monitoramento de estoque.
         </p>
 
-        <h3>2. Base legal do tratamento</h3>
+        <h3>2. Base legal do tratamento (Arts. 5º, II e 11)</h3>
         <p>
-          O tratamento fundamenta-se no <strong>consentimento expresso do titular</strong>, nos
-          termos da Lei Geral de Proteção de Dados (<strong>LGPD — Lei nº 13.709/2018</strong>,
-          <strong>arts. 5º, inciso II, e 11</strong>).
+          O tratamento fundamenta-se no
+          <strong>consentimento expresso e destacado do titular</strong>
+          (Art. 11, inciso I da LGPD). O consentimento é exigido e validado no navegador, no
+          servidor e no banco de dados, com registro de data/hora e versão do termo (1.0.0). Sem
+          aceite, o cadastro é recusado.
         </p>
 
-        <h3>3. Direitos do titular (Art. 18 da LGPD)</h3>
+        <h3>3. Direitos do titular (Art. 18) e ressalva sanitária</h3>
         <p>
-          O titular pode solicitar <strong>acesso</strong> aos seus dados,
-          <strong>exportação</strong> e <strong>anonimização</strong> conforme o
-          <strong>art. 18 da LGPD</strong>, observada a
-          <strong>ressalva de guarda legal de registros de hemoterapia</strong> exigida por normas
-          sanitárias e legais aplicáveis.
+          O titular pode solicitar <strong>acesso</strong>,
+          <strong>exportação em formato JSON</strong> (<code>GET /api/doadores/:id/dados</code>) e
+          <strong>anonimização</strong> dos seus dados identificáveis (<code
+            >DELETE /api/doadores/:id/dados</code
+          >). A exclusão física de registros pode conflitar com obrigações legais e sanitárias de
+          guarda e rastreabilidade em hemoterapia (normas ANVISA / Ministério da Saúde); por isso,
+          adota-se a anonimização com preservação do histórico técnico das bolsas.
         </p>
 
-        <h3>4. Encarregado pelo Tratamento de Dados (DPO)</h3>
+        <h3>4. Segurança da informação e prestação de contas (Art. 46)</h3>
+        <ul>
+          <li>Criptografia em trânsito (HTTPS) e em repouso no banco de dados (Supabase).</li>
+          <li>
+            Isolamento por Row Level Security (RLS) em todas as tabelas, sem acesso anônimo ou
+            direto pelo navegador.
+          </li>
+          <li>
+            Autenticação de funcionários por sessão em cookie <code>HttpOnly</code>,
+            <code>Secure</code> e <code>SameSite=Strict</code>, com controle de acesso por perfil
+            (<code>admin</code>, <code>coletor</code>, <code>estoquista</code>).
+          </li>
+          <li>
+            Minimização na exibição (CPF mascarado como <code>***.456.789-**</code>) e trilha de
+            auditoria sem exposição de dados pessoais em logs.
+          </li>
+        </ul>
+
+        <h3>5. Encarregada pelo Tratamento de Dados (DPO — Art. 41)</h3>
         <p>
-          Para dúvidas, solicitações ou exercício de direitos relacionados a dados pessoais, entre
-          em contato com a Encarregada de Dados (DPO):
-          <strong>Dra. Cláudia Nogueira</strong> —
+          Para dúvidas ou exercício de direitos do titular, entre em contato com a Encarregada de
+          Dados (DPO fictícia para fins acadêmicos): <strong>Dra. Cláudia Nogueira</strong> &mdash;
           <a href="mailto:dpo@hemovida.org">dpo@hemovida.org</a>.
         </p>
 
-        <p>
-          <a href="index.html" class="btn btn-primario">Voltar para o início</a>
-        </p>
+        <div class="form-rodape">
+          <a href="/login.html" class="btn btn-secundario">Acesso de funcionários</a>
+          <a href="/" class="btn btn-primario">Ir para o painel</a>
+        </div>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p>
-          Hemovida &copy; 2026 — Encarregado de Dados (DPO): Dra. Cláudia Nogueira (
-          <a href="mailto:dpo@hemovida.org">dpo@hemovida.org</a>) | <a href="index.html">Início</a>
-        </p>
-      </div>
+    <footer class="app-rodape">
+      <span>
+        HEMOVIDA &copy; 2026 &mdash; Encarregada de Dados (DPO): Dra. Cláudia Nogueira (<a
+          href="mailto:dpo@hemovida.org"
+          >dpo@hemovida.org</a
+        >)
+      </span>
+      <a href="/">Voltar ao início</a>
     </footer>
+
+    <script type="module" src="/js/privacidade.js"></script>
   </body>
 </html>

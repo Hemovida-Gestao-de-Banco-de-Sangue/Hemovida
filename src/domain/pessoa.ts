@@ -8,6 +8,8 @@ export interface PessoaProps {
   contato: string;
   /** Usado somente ao hidratar um cadastro que já foi anonimizado. */
   cpfAnonimizado?: boolean;
+  /** Usado somente ao hidratar registros legados do banco sem bloquear a listagem. */
+  ignorarValidacaoCpfLegado?: boolean;
 }
 
 export abstract class Pessoa {
@@ -15,6 +17,7 @@ export abstract class Pessoa {
   private readonly _nome: string;
   private readonly _cpf: string;
   private readonly _contato: string;
+  private readonly _cpfAnonimizado: boolean;
 
   protected constructor(props: PessoaProps) {
     if (!Number.isInteger(props.id) || props.id < 0) {
@@ -25,7 +28,7 @@ export abstract class Pessoa {
       throw new ErroDominio("NOME_INVALIDO", "O nome completo deve ter entre 3 e 120 caracteres.");
     }
     const cpfLimpo = limparCpf(props.cpf);
-    if (!props.cpfAnonimizado && !validarCpf(cpfLimpo)) {
+    if (!props.cpfAnonimizado && !props.ignorarValidacaoCpfLegado && !validarCpf(cpfLimpo)) {
       throw new ErroDominio("CPF_INVALIDO", "CPF inválido.");
     }
     const contatoLimpo = props.contato.trim();
@@ -36,6 +39,7 @@ export abstract class Pessoa {
     this._nome = nomeLimpo;
     this._cpf = cpfLimpo;
     this._contato = contatoLimpo;
+    this._cpfAnonimizado = Boolean(props.cpfAnonimizado);
   }
   public get id(): number {
     return this._id;
@@ -50,6 +54,7 @@ export abstract class Pessoa {
     return this._contato;
   }
   public cpfMascarado(): string {
+    if (this._cpfAnonimizado) return "***.***.***-**";
     return mascararCpf(this._cpf);
   }
 }

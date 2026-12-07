@@ -65,6 +65,7 @@ function converterDoador(registro: {
       nome: registro.nome,
       cpf: registro.cpf,
       cpfAnonimizado: registro.anonimizado,
+      ignorarValidacaoCpfLegado: true,
       contato: registro.anonimizado ? "anonimizado" : registro.contato,
       tipoSanguineo: registro.tipo_sanguineo,
       consentimentoLgpd: registro.consentimento_lgpd,

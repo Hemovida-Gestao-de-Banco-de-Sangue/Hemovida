@@ -218,6 +218,32 @@ describe("services do Hemovida com adaptadores em memória", () => {
     expect(auditoria.eventos).toHaveLength(0);
   });
 
+  it("não derruba listagem de doadores quando há CPF legado no banco, mas bloqueia CPF inválido no cadastro", async () => {
+    doadores.registros.push({
+      ...criarRegistroDoador(2),
+      cpf: "40562987024",
+    });
+    const service = criarDoadorService({ doadores, bolsas, auditoria });
+    const admin = criarFuncionario("admin");
+
+    const lista = await service.listarDoadores(admin);
+    expect(lista).toHaveLength(2);
+    expect(lista[1]?.cpfMascarado).toBe("***.629.870-**");
+
+    await expect(
+      service.cadastrarDoador(
+        {
+          nome: "Teste Inválido",
+          cpf: "40562987024",
+          contato: "teste@example.org",
+          tipoSanguineo: "O+",
+          consentimentoLgpd: true,
+        },
+        admin,
+      ),
+    ).rejects.toMatchObject({ status: 400, codigo: "CPF_INVALIDO" });
+  });
+
   it("anonimiza dados identificáveis antes de devolver a lista", async () => {
     const service = criarDoadorService({ doadores, bolsas, auditoria });
     const admin = criarFuncionario("admin");

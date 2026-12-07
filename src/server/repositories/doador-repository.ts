@@ -1,8 +1,8 @@
 import type { TipoSanguineo } from "../../shared/tipos.ts";
-import { obterSupabaseAdmin } from "../lib/supabase.js";
-import { ErroAplicacao } from "../middleware/erros.js";
+import { obterSupabaseAdmin } from "../lib/supabase.ts";
+import { ErroAplicacao } from "../middleware/erros.ts";
 
-export interface DoadorRegistroDB {
+export interface DoadorRowDB {
   id: number;
   nome: string;
   tipo_sanguineo: TipoSanguineo;
@@ -11,6 +11,10 @@ export interface DoadorRegistroDB {
   consentimento_lgpd: boolean;
   consentimento_em: string;
   versao_termo: string;
+}
+
+export interface DoadorRegistroDB extends DoadorRowDB {
+  anonimizado: boolean;
 }
 
 export interface InserirDoadorDB {
@@ -23,6 +27,14 @@ export interface InserirDoadorDB {
   versao_termo: string;
 }
 
+function mapearDoador(row: DoadorRowDB): DoadorRegistroDB {
+  const anonimizado =
+    row.contato === "anonimizado" ||
+    row.nome.startsWith("Titular Anonimizado") ||
+    /^00000\d{6}$/.test(row.cpf);
+  return { ...row, anonimizado };
+}
+
 export async function listarDoadoresDB(): Promise<DoadorRegistroDB[]> {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase
@@ -31,13 +43,13 @@ export async function listarDoadoresDB(): Promise<DoadorRegistroDB[]> {
       "id, nome, tipo_sanguineo, cpf, contato, consentimento_lgpd, consentimento_em, versao_termo",
     )
     .order("id", { ascending: false })
-    .overrideTypes<DoadorRegistroDB[], { merge: false }>();
+    .overrideTypes<DoadorRowDB[], { merge: false }>();
 
   if (error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao listar doadores.");
   }
 
-  return data;
+  return data.map(mapearDoador);
 }
 
 export async function buscarDoadorPorIdDB(id: number): Promise<DoadorRegistroDB | null> {
@@ -48,13 +60,13 @@ export async function buscarDoadorPorIdDB(id: number): Promise<DoadorRegistroDB 
       "id, nome, tipo_sanguineo, cpf, contato, consentimento_lgpd, consentimento_em, versao_termo",
     )
     .eq("id", id)
-    .maybeSingle<DoadorRegistroDB>();
+    .maybeSingle<DoadorRowDB>();
 
   if (error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar doador.");
   }
 
-  return data;
+  return data ? mapearDoador(data) : null;
 }
 
 export async function inserirDoadorDB(novo: InserirDoadorDB): Promise<DoadorRegistroDB> {
@@ -65,7 +77,7 @@ export async function inserirDoadorDB(novo: InserirDoadorDB): Promise<DoadorRegi
     .select(
       "id, nome, tipo_sanguineo, cpf, contato, consentimento_lgpd, consentimento_em, versao_termo",
     )
-    .single<DoadorRegistroDB>();
+    .single<DoadorRowDB>();
 
   if (error) {
     if (error.code === "23505") {
@@ -74,7 +86,7 @@ export async function inserirDoadorDB(novo: InserirDoadorDB): Promise<DoadorRegi
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao cadastrar doador.");
   }
 
-  return data;
+  return mapearDoador(data);
 }
 
 /**

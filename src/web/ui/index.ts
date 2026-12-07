@@ -1,6 +1,17 @@
-/**
- * DONO: P4.
- * Aqui entra: componentes DOM tipados (sem any, sem innerHTML com dados da API).
- */
-
-export {};
+export { inicializarBotaoTema } from "./tema.ts";
+export {
+  formatarCodigoBolsa,
+  formatarDataBr,
+  gerarNotificacoesEstoque,
+  renderizarAuditoria,
+  renderizarBolsas,
+  renderizarDoadores,
+  renderizarEstoque,
+  renderizarFuncionarios,
+  renderizarMovimentacoes,
+  renderizarPainelAlertas,
+  renderizarTabelaSaida,
+  ROTULOS_MOTIVO,
+  type NotificacaoOperacional,
+  type TipoNotificacao,
+} from "./renderizadores.ts";

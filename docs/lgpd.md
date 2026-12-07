@@ -52,7 +52,7 @@ A exclusão física (`DELETE`) de registros de doadores pode conflitar com obrig
 Medidas técnicas e administrativas adotadas:
 
 - **Trânsito e repouso:** tráfego sob **HTTPS** (Netlify) e criptografia em repouso gerenciada pelo **Supabase (PostgreSQL)**.
-- **Isolamento de banco (RLS):** **Row Level Security** ativado em todas as tabelas (`funcionarios`, `doadores`, `bolsas_sangue`, `auditoria`), **sem policies para `anon`** e com `REVOKE ALL ... FROM anon`.
+- **Isolamento de banco (RLS):** **Row Level Security** ativado em todas as tabelas (`funcionarios`, `doadores`, `bolsas_sangue`, `auditoria`), **sem policies para `anon` ou `authenticated`** e com `REVOKE ALL ... FROM anon, authenticated`.
   - _Evidência validada via `curl`:_ tentativa de leitura direta em `/rest/v1/doadores` com a chave `anon` retorna `HTTP 401` (`code: 42501` — `permission denied for table doadores`).
 - **Acesso restrito ao servidor:** a chave `SUPABASE_SERVICE_ROLE_KEY` permanece exclusivamente nas variáveis de ambiente do servidor (`.env` ignorado pelo Git e Environment Variables na Netlify), nunca exposta ao navegador.
 - **Sessão e autorização:** cookies com atributos `HttpOnly`, `Secure` e `SameSite=Strict`, além de controle de acesso baseado em perfis (`admin`, `coletor`, `estoquista`).

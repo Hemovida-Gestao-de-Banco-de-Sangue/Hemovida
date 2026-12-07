@@ -1,55 +1,68 @@
-import { api, ErroHttp } from "./api-client.js";
+/**
+ * DONO: P4 (frontend).
+ * Controlador da tela de login (/login.html).
+ * Valida campos no cliente com acessibilidade WCAG 2.1 AA, alterna tema e autentica via cookie HttpOnly.
+ */
+import {
+  exibirAlertaBanner,
+  exibirErroCampo,
+  focarPrimeiroErro,
+  limparErrosFormulario,
+  ocultarAlertaBanner,
+} from "./a11y/index.ts";
+import { api, ErroHttp } from "./api-client.ts";
+import { inicializarBotaoTema } from "./ui/tema.ts";
 
-function exibirErroCampo(campo: HTMLElement, idErro: string, mensagem: string): void {
-  campo.setAttribute("aria-invalid", "true");
-  const span = document.getElementById(idErro);
-  if (span) {
-    span.textContent = mensagem;
+inicializarBotaoTema();
+
+// Se já existe sessão válida, redireciona diretamente ao painel.
+void (async () => {
+  try {
+    await api.me();
+    window.location.replace("/");
+  } catch {
+    // Não autenticado: permanece na tela de login.
   }
-}
+})();
 
-function limparErrosFormulario(form: HTMLFormElement): void {
-  const invalidos = form.querySelectorAll<HTMLElement>('[aria-invalid="true"]');
-  invalidos.forEach((el) => {
-    el.removeAttribute("aria-invalid");
+const btnMostrarSenha = document.getElementById("btn-mostrar-senha");
+const campoSenha = document.getElementById("senha");
+
+if (btnMostrarSenha instanceof HTMLButtonElement && campoSenha instanceof HTMLInputElement) {
+  btnMostrarSenha.addEventListener("click", () => {
+    const visivel = campoSenha.type === "text";
+    campoSenha.type = visivel ? "password" : "text";
+    btnMostrarSenha.setAttribute("aria-pressed", String(!visivel));
+    btnMostrarSenha.textContent = visivel ? "Mostrar" : "Ocultar";
   });
-
-  const mensagens = form.querySelectorAll<HTMLElement>(".msg-erro");
-  mensagens.forEach((el) => {
-    el.textContent = "";
-  });
-}
-
-function focarPrimeiroErro(form: HTMLFormElement): void {
-  const primeiro = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-  if (primeiro) {
-    primeiro.focus();
-  }
 }
 
 const form = document.getElementById("form-login");
 const alerta = document.getElementById("alerta-login");
+const btnEntrar = document.getElementById("btn-entrar");
 
 if (form instanceof HTMLFormElement && alerta) {
   form.addEventListener("submit", (evento) => {
     evento.preventDefault();
     void (async () => {
       limparErrosFormulario(form);
-      alerta.hidden = true;
+      ocultarAlertaBanner(alerta);
 
-      const emailInput = document.getElementById("email") as HTMLInputElement | null;
-      const senhaInput = document.getElementById("senha") as HTMLInputElement | null;
-
-      if (!emailInput || !senhaInput) {
+      const emailInput = document.getElementById("email");
+      const senhaInput = document.getElementById("senha");
+      if (!(emailInput instanceof HTMLInputElement) || !(senhaInput instanceof HTMLInputElement)) {
         return;
       }
 
+      const email = emailInput.value.trim();
+      const senha = senhaInput.value;
+
       let valido = true;
-      if (!emailInput.value.trim()) {
-        exibirErroCampo(emailInput, "erro-email", "Informe seu e-mail institucional.");
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        exibirErroCampo(emailInput, "erro-email", "Informe um e-mail institucional válido.");
         valido = false;
       }
-      if (!senhaInput.value) {
+      if (!senha) {
         exibirErroCampo(senhaInput, "erro-senha", "Informe sua senha.");
         valido = false;
       }
@@ -59,17 +72,22 @@ if (form instanceof HTMLFormElement && alerta) {
         return;
       }
 
+      if (btnEntrar instanceof HTMLButtonElement) {
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = "Autenticando...";
+      }
+
       try {
-        await api.login({
-          email: emailInput.value.trim(),
-          senha: senhaInput.value,
-        });
-        window.location.href = "/";
+        await api.login({ email, senha });
+        window.location.replace("/");
       } catch (erro: unknown) {
-        alerta.textContent =
-          erro instanceof ErroHttp ? erro.message : "Erro ao conectar ao servidor.";
-        alerta.hidden = false;
-        alerta.focus();
+        const mensagem = erro instanceof ErroHttp ? erro.message : "Erro ao conectar ao servidor.";
+        exibirAlertaBanner(alerta, "erro", mensagem, true);
+      } finally {
+        if (btnEntrar instanceof HTMLButtonElement) {
+          btnEntrar.disabled = false;
+          btnEntrar.textContent = "Entrar no HEMOVIDA";
+        }
       }
     })();
   });

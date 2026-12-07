@@ -1,9 +1,11 @@
 import { BolsaSangue } from "../../domain/bolsa-sangue.ts";
 import type { Funcionario } from "../../domain/funcionario.ts";
 import {
+  LIMITES_ESTOQUE_PADRAO,
   TIPOS_SANGUINEOS,
   type BolsaDTO,
   type BolsasAgrupadasResponseDTO,
+  type LimitesEstoqueDTO,
   type RegistrarBolsaDTO,
   type TipoSanguineo,
 } from "../../shared/tipos.ts";
@@ -20,6 +22,7 @@ import type {
   BolsaRegistroDB,
   RepositorioAuditoria,
   RepositorioBolsas,
+  RepositorioConfiguracoes,
   RepositorioDoadores,
 } from "./portas.ts";
 
@@ -29,10 +32,11 @@ export interface DependenciasBolsaService {
   bolsas: RepositorioBolsas;
   doadores: Pick<RepositorioDoadores, "buscarPorId">;
   auditoria: RepositorioAuditoria;
+  configuracoes?: Pick<RepositorioConfiguracoes, "obterLimites">;
   agora?: () => Date;
 }
 
-function hidratarBolsa(r: BolsaRegistroDB): BolsaSangue {
+function hidratarBolsa(r: BolsaRegistroDB, volumeMaximoPermitido = 1000): BolsaSangue {
   return comErroDeDominio(
     () =>
       new BolsaSangue({
@@ -46,6 +50,7 @@ function hidratarBolsa(r: BolsaRegistroDB): BolsaSangue {
         motivoBaixa: r.motivo_baixa,
         baixadaEm: r.baixada_em,
         baixadaPor: r.baixada_por,
+        volumeMaximoPermitido,
       }),
   );
 }
@@ -90,13 +95,17 @@ function validarRegistrarBolsaDTO(entrada: unknown): RegistrarBolsaDTO {
 
 export function criarBolsaService(deps: DependenciasBolsaService) {
   const agora = deps.agora ?? (() => new Date());
+  const obterLimites = async (): Promise<LimitesEstoqueDTO> =>
+    deps.configuracoes ? deps.configuracoes.obterLimites() : LIMITES_ESTOQUE_PADRAO;
 
   return {
     async listarBolsasAgrupadas(funcionario: Funcionario): Promise<BolsasAgrupadasResponseDTO> {
       exigirPermissao(funcionario, "bolsas:listar");
-      const registros = await deps.bolsas.listar();
+      const [registros, limites] = await Promise.all([deps.bolsas.listar(), obterLimites()]);
       const referencia = agora();
-      const bolsas = registros.map((r) => hidratarBolsa(r).toDTO(referencia));
+      const bolsas = registros.map((r) =>
+        hidratarBolsa(r).toDTO(referencia, limites.diasAlertaVencimento),
+      );
       const porTipo = Object.fromEntries(
         TIPOS_SANGUINEOS.map((tipo) => [tipo, [] as BolsaDTO[]]),
       ) as Record<TipoSanguineo, BolsaDTO[]>;
@@ -107,7 +116,10 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
     async registrarBolsa(entrada: unknown, funcionario: Funcionario): Promise<BolsaDTO> {
       exigirPermissao(funcionario, "bolsas:registrar");
       const dto = validarRegistrarBolsaDTO(entrada);
-      const doador = await deps.doadores.buscarPorId(dto.doadorId);
+      const [doador, limites] = await Promise.all([
+        deps.doadores.buscarPorId(dto.doadorId),
+        obterLimites(),
+      ]);
       if (!doador) {
         throw new ErroAplicacao(404, "DOADOR_NAO_ENCONTRADO", "Doador informado não existe.");
       }
@@ -125,12 +137,23 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
           "O tipo sanguíneo da bolsa deve corresponder ao cadastro do doador.",
         );
       }
+      if (
+        !Number.isInteger(dto.volumeMl) ||
+        dto.volumeMl < limites.volumeMinimoMl ||
+        dto.volumeMl > limites.volumeMaximoMl
+      ) {
+        throw new ErroAplicacao(
+          400,
+          "VOLUME_INVALIDO",
+          `O volume da bolsa deve ser um número inteiro entre ${String(limites.volumeMinimoMl)} e ${String(limites.volumeMaximoMl)} mL.`,
+        );
+      }
 
       const dataColeta = dto.dataColeta ?? formatarDataIso(agora());
       if (!validarDataIso(dataColeta)) {
         throw new ErroAplicacao(400, "DATA_INVALIDA", "Data de coleta inválida.");
       }
-      const validade = dto.validade ?? adicionarDiasIso(dataColeta, PRAZO_VALIDADE_BOLSA_DIAS);
+      const validade = dto.validade ?? adicionarDiasIso(dataColeta, limites.prazoValidadeDias);
       if (!validarDataIso(validade)) {
         throw new ErroAplicacao(400, "DATA_INVALIDA", "Data de validade inválida.");
       }
@@ -144,6 +167,7 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
             doadorId: doador.id,
             dataColeta,
             validade,
+            volumeMaximoPermitido: limites.volumeMaximoMl,
           }),
       );
       const salva = await deps.bolsas.inserir({
@@ -160,7 +184,7 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
         entidade: "bolsas_sangue",
         entidadeId: salva.id,
       });
-      return hidratarBolsa(salva).toDTO(agora());
+      return hidratarBolsa(salva).toDTO(agora(), limites.diasAlertaVencimento);
     },
 
     async baixarBolsa(

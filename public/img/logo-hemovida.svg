@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none" role="img" aria-label="Logotipo Hemovida">
+  <defs>
+    <linearGradient id="hv-drop" x1="48" y1="10" x2="54" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0483e" />
+      <stop offset="52%" stop-color="#d62328" />
+      <stop offset="100%" stop-color="#8c0d16" />
+    </linearGradient>
+    <linearGradient id="hv-drop-shine" x1="26" y1="36" x2="44" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="hv-pulse" x1="42" y1="54" x2="104" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b4f8a" />
+      <stop offset="55%" stop-color="#1982c4" />
+      <stop offset="100%" stop-color="#38b6dc" />
+    </linearGradient>
+    <linearGradient id="hv-hand" x1="16" y1="62" x2="104" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a3b70" />
+      <stop offset="50%" stop-color="#1268a8" />
+      <stop offset="100%" stop-color="#35b4dc" />
+    </linearGradient>
+    <mask id="hv-drop-cutout">
+      <rect width="120" height="120" fill="#ffffff" />
+      <!-- Recorte limpo e transparente para a linha de batimento atravessar a gota -->
+      <path
+        d="M42 60 H54 L59 50 L63 69 L72 30 L80 73 L87 48 L92 60 H106"
+        stroke="#000000"
+        stroke-width="10.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </mask>
+  </defs>
+
+  <!-- Gota de sangue com brilho e cruz médica -->
+  <g mask="url(#hv-drop-cutout)">
+    <path
+      d="M50 10 C50 10 22 44 22 61.5 C22 77.2 34.5 89 50 89 C65.5 89 78 77.2 78 61.5 C78 44 50 10 50 10 Z"
+      fill="url(#hv-drop)"
+    />
+    <!-- Reflexo brilhante lateral -->
+    <path
+      d="M32 52 C28.5 58 28.5 66.5 33 72.5 C34.6 74.6 37.6 73.6 36.8 71 C34.5 64.5 34.8 58 37 52.8 C37.8 50.8 33.4 49.8 32 52 Z"
+      fill="url(#hv-drop-shine)"
+    />
+    <!-- Cruz médica branca -->
+    <path
+      d="M46.5 31 H53.5 V38.5 H61 V45.5 H53.5 V53 H46.5 V45.5 H39 V38.5 H46.5 Z"
+      fill="#ffffff"
+    />
+  </g>
+
+  <!-- Onda de batimento cardíaco (ECG) azul-ciano -->
+  <path
+    d="M44 60 H54 L59 50 L63 69 L72 30 L80 73 L87 48 L92 60 H104"
+    stroke="url(#hv-pulse)"
+    stroke-width="5.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Mão estilizada acolhendo a gota na base -->
+  <path
+    d="M17 55 C14.5 76 26.5 96.5 49 103.5 C68.5 109.5 88.5 102.5 102.5 83.5 C103.5 82.1 102.5 80.5 100.8 80.7 C91.8 81.8 86.2 86.2 78 90.4 C70.4 94.3 60.5 95.3 56.5 93.8 C65.5 91.6 75.8 88 81.2 81.8 C82.5 80.3 81.4 77.9 79.4 78.3 C71.6 79.8 64 82.2 54.6 83.6 C44.5 85.1 35 83.4 27.6 76.2 C22.4 71.1 19.6 63.4 18.9 55 C18.8 53.7 17.2 53.7 17 55 Z"
+    fill="url(#hv-hand)"
+  />
+  <!-- Dedos estilizados superiores acompanhando a curva da mão -->
+  <path
+    d="M78 86 C85.5 82 91.5 77.2 96.5 71.8 C97.4 70.8 96.4 69.4 95 69.8 C89.2 71.6 84 75.8 78.6 81.6"
+    fill="url(#hv-hand)"
+  />
+  <path
+    d="M84.5 89.2 C91.8 85 98 80.2 103 75.2 C103.8 74.3 102.9 73 101.6 73.4 C96 75.2 90.5 79.8 85 85.2"
+    fill="url(#hv-hand)"
+  />
+</svg>

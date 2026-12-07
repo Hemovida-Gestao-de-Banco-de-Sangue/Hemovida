@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="fv-drop" x1="25" y1="4" x2="29" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0483e" />
+      <stop offset="55%" stop-color="#d62328" />
+      <stop offset="100%" stop-color="#8c0d16" />
+    </linearGradient>
+    <linearGradient id="fv-blue" x1="8" y1="30" x2="58" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b4f8a" />
+      <stop offset="55%" stop-color="#1982c4" />
+      <stop offset="100%" stop-color="#38b6dc" />
+    </linearGradient>
+    <mask id="fv-cut">
+      <rect width="64" height="64" fill="#ffffff" />
+      <path
+        d="M22 33 H29 L31.5 27 L34 38 L39 16 L43.5 40 L47.5 26 L50 33 H58"
+        stroke="#000000"
+        stroke-width="6.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </mask>
+  </defs>
+  <g mask="url(#fv-cut)">
+    <path
+      d="M27 4 C27 4 11 23 11 33.5 C11 42.3 18.2 49 27 49 C35.8 49 43 42.3 43 33.5 C43 23 27 4 27 4 Z"
+      fill="url(#fv-drop)"
+    />
+    <path d="M25 18 H29 V23 H34 V27 H29 V32 H25 V27 H20 V23 H25 Z" fill="#ffffff" />
+  </g>
+  <path
+    d="M23 33 H29 L31.5 27 L34 38 L39 16 L43.5 40 L47.5 26 L50 33 H57"
+    stroke="url(#fv-blue)"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M8.5 30 C7 42 14 54 27 58 C38.5 61.5 50 57 57.5 46 C58.2 45 57.5 44 56.4 44.2 C50.5 45 45.5 48.5 39 51 C33.5 53 28.5 52.8 25.5 51.5 C31.5 50.2 38 48 41.5 44 C42.4 43 41.6 41.5 40.3 41.8 C34.5 43 29 44.8 22.5 45.2 C16 45.6 11 40 9.8 30 Z"
+    fill="url(#fv-blue)"
+  />
+</svg>
