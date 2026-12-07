@@ -17,6 +17,8 @@ import { criarDoadorService } from "../../src/server/services/doador-service.ts"
 import { criarEstoqueService } from "../../src/server/services/estoque-service.ts";
 import { criarFuncionarioService } from "../../src/server/services/funcionario-service.ts";
 import type {
+  AtualizarDoadorDB,
+  AtualizarFuncionarioDB,
   BaixaBolsaDB,
   BolsaRegistroDB,
   DoadorRegistroDB,
@@ -146,6 +148,15 @@ function montarAmbienteTeste() {
       doadoresMem.push(salvo);
       return Promise.resolve(salvo);
     },
+    atualizar: (id: number, dados: AtualizarDoadorDB) => {
+      const idx = doadoresMem.findIndex((r) => r.id === id);
+      if (idx < 0) return Promise.resolve(null);
+      const atual = doadoresMem[idx];
+      if (!atual) return Promise.resolve(null);
+      const atualizado: DoadorRegistroDB = { ...atual, ...dados };
+      doadoresMem[idx] = atualizado;
+      return Promise.resolve(atualizado);
+    },
     anonimizar: (id) => {
       const idx = doadoresMem.findIndex((r) => r.id === id);
       if (idx < 0) return Promise.resolve(false);
@@ -230,6 +241,15 @@ function montarAmbienteTeste() {
       };
       funcionariosMem.push(salvo);
       return Promise.resolve(salvo);
+    },
+    atualizar: (id: number, dados: AtualizarFuncionarioDB) => {
+      const idx = funcionariosMem.findIndex((r) => r.id === id);
+      if (idx < 0) return Promise.resolve(null);
+      const atual = funcionariosMem[idx];
+      if (!atual) return Promise.resolve(null);
+      const atualizado: FuncionarioRegistroDB = { ...atual, ...dados };
+      funcionariosMem[idx] = atualizado;
+      return Promise.resolve(atualizado);
     },
     atualizarAtivo: (id, ativo) => {
       const idx = funcionariosMem.findIndex((r) => r.id === id);
@@ -364,6 +384,7 @@ function montarAmbienteTeste() {
     { metodo: "GET", caminho: "/api/auth/me", handler: auth.me },
     { metodo: "GET", caminho: "/api/doadores", handler: doadores.listar },
     { metodo: "POST", caminho: "/api/doadores", handler: doadores.cadastrar },
+    { metodo: "PATCH", caminho: "/api/doadores/:id", handler: doadores.atualizar },
     { metodo: "GET", caminho: "/api/doadores/:id/dados", handler: doadores.exportarDados },
     { metodo: "DELETE", caminho: "/api/doadores/:id/dados", handler: doadores.eliminarDados },
     { metodo: "GET", caminho: "/api/bolsas", handler: bolsas.listar },
@@ -373,6 +394,7 @@ function montarAmbienteTeste() {
     { metodo: "GET", caminho: "/api/auditoria", handler: auditoria.listar },
     { metodo: "GET", caminho: "/api/funcionarios", handler: funcionarios.listar },
     { metodo: "POST", caminho: "/api/funcionarios", handler: funcionarios.cadastrar },
+    { metodo: "PATCH", caminho: "/api/funcionarios/:id", handler: funcionarios.atualizar },
     { metodo: "PATCH", caminho: "/api/funcionarios/:id/ativo", handler: funcionarios.alterarAtivo },
     { metodo: "GET", caminho: "/api/configuracoes/limites", handler: configuracoes.obterLimites },
     {
@@ -862,5 +884,118 @@ describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {
       }),
     );
     expect(volAmpliado.status).toBe(201);
+  });
+
+  it("somente admin pode editar doadores e funcionários via PATCH, preservando rastreabilidade e auditoria", async () => {
+    // Coletor não pode editar doador nem funcionário (403)
+    const coletorEditDoador = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/doadores/1", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-coletor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ nome: "Nome Editado", contato: "(11) 9 8888-1111" }),
+      }),
+    );
+    expect(coletorEditDoador.status).toBe(403);
+
+    const coletorEditFunc = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios/5", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-coletor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Gestor Editado",
+          contato: "gestor2@hemovida.org",
+          perfil: "estoquista",
+        }),
+      }),
+    );
+    expect(coletorEditFunc.status).toBe(403);
+
+    // Doador #1 já possui bolsas: troca de tipo sanguíneo deve ser bloqueada (409)
+    const trocaTipoComBolsa = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/doadores/1", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-admin-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Ana Beatriz Retificada",
+          contato: "(11) 9 8888-2222",
+          tipoSanguineo: "AB+",
+        }),
+      }),
+    );
+    expect(trocaTipoComBolsa.status).toBe(409);
+
+    // Retificação de nome e contato pelo admin funciona e registra auditoria
+    const editDoadorOk = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/doadores/1", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-admin-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Ana Beatriz Retificada",
+          contato: "(11) 9 8888-2222",
+        }),
+      }),
+    );
+    expect(editDoadorOk.status).toBe(200);
+    const doadorJson = (await editDoadorOk.json()) as {
+      doador: { nome: string; contato: string; tipoSanguineo: string };
+    };
+    expect(doadorJson.doador.nome).toBe("Ana Beatriz Retificada");
+    expect(doadorJson.doador.contato).toBe("(11) 9 8888-2222");
+    expect(doadorJson.doador.tipoSanguineo).toBe("O-");
+
+    // Admin não pode rebaixar o próprio perfil (400)
+    const autorrebaixamento = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios/1", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-admin-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Func admin",
+          contato: "admin@hemovida.org",
+          perfil: "coletor",
+        }),
+      }),
+    );
+    expect(autorrebaixamento.status).toBe(400);
+
+    // Admin edita outro funcionário e gera evento de auditoria
+    const editFuncOk = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios/5", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-admin-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Roberto Gestor Atualizado",
+          contato: "(11) 9 7777-5555",
+          perfil: "estoquista",
+        }),
+      }),
+    );
+    expect(editFuncOk.status).toBe(200);
+    const funcJson = (await editFuncOk.json()) as {
+      funcionario: { nome: string; contato: string; perfil: string };
+    };
+    expect(funcJson.funcionario.nome).toBe("Roberto Gestor Atualizado");
+    expect(funcJson.funcionario.perfil).toBe("estoquista");
+
+    const acoesAuditadas = env.auditoriaEventos.map((e) => e.acao);
+    expect(acoesAuditadas).toContain("ATUALIZACAO_DOADOR");
+    expect(acoesAuditadas).toContain("ATUALIZACAO_FUNCIONARIO");
   });
 });

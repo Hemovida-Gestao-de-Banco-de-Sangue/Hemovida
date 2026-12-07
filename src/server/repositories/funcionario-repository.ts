@@ -1,6 +1,10 @@
 import { obterSupabaseAdmin } from "../lib/supabase.ts";
 import { ErroAplicacao } from "../middleware/erros.ts";
-import type { FuncionarioRegistroDB, NovoFuncionarioDB } from "../services/portas.ts";
+import type {
+  AtualizarFuncionarioDB,
+  FuncionarioRegistroDB,
+  NovoFuncionarioDB,
+} from "../services/portas.ts";
 
 export type { FuncionarioRegistroDB, NovoFuncionarioDB };
 
@@ -84,6 +88,36 @@ export async function inserirFuncionarioDB(
       );
     }
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao cadastrar funcionário.");
+  }
+
+  return data;
+}
+
+export async function atualizarFuncionarioDB(
+  id: number,
+  dados: AtualizarFuncionarioDB,
+): Promise<FuncionarioRegistroDB | null> {
+  const supabase = obterSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("funcionarios")
+    .update({
+      nome: dados.nome,
+      contato: dados.contato,
+      perfil: dados.perfil,
+    })
+    .eq("id", id)
+    .select("id, auth_user_id, nome, cpf, contato, perfil, ativo, criado_em")
+    .maybeSingle<FuncionarioRegistroDB>();
+
+  if (error) {
+    if (error.code === "23514") {
+      throw new ErroAplicacao(
+        503,
+        "MIGRACAO_PENDENTE",
+        "Execute supabase/migration_v2.sql no Supabase para habilitar o perfil gestor.",
+      );
+    }
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar cadastro do funcionário.");
   }
 
   return data;

@@ -4,6 +4,8 @@
  * via credentials: "same-origin" e converte erros no formato padrão ErroApi.
  */
 import type {
+  AtualizarDoadorDTO,
+  AtualizarFuncionarioDTO,
   BaixarBolsaDTO,
   BolsaDTO,
   BolsasAgrupadasResponseDTO,
@@ -85,6 +87,12 @@ export const api = {
       body: JSON.stringify(dados),
     }),
 
+  atualizarDoador: (id: number, dados: AtualizarDoadorDTO): Promise<{ doador: DoadorPublicoDTO }> =>
+    requisicao<{ doador: DoadorPublicoDTO }>(`/api/doadores/${String(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dados),
+    }),
+
   exportarDadosDoador: (id: number): Promise<ExportacaoTitularLGPD> =>
     requisicao<ExportacaoTitularLGPD>(`/api/doadores/${String(id)}/dados`),
 
@@ -121,6 +129,15 @@ export const api = {
   ): Promise<{ funcionario: FuncionarioPublicoDTO }> =>
     requisicao<{ funcionario: FuncionarioPublicoDTO }>("/api/funcionarios", {
       method: "POST",
+      body: JSON.stringify(dados),
+    }),
+
+  atualizarFuncionario: (
+    id: number,
+    dados: AtualizarFuncionarioDTO,
+  ): Promise<{ funcionario: FuncionarioPublicoDTO }> =>
+    requisicao<{ funcionario: FuncionarioPublicoDTO }>(`/api/funcionarios/${String(id)}`, {
+      method: "PATCH",
       body: JSON.stringify(dados),
     }),
 

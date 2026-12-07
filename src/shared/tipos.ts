@@ -14,6 +14,7 @@ export const VERSAO_TERMO_LGPD_ATUAL = "1.0.0";
 export type AcaoSistema =
   | "doadores:listar"
   | "doadores:cadastrar"
+  | "doadores:editar"
   | "doadores:lgpd"
   | "bolsas:listar"
   | "bolsas:registrar"
@@ -49,6 +50,11 @@ export interface CriarDoadorDTO {
   tipoSanguineo: TipoSanguineo;
   consentimentoLgpd: boolean;
   versaoTermo?: string;
+}
+export interface AtualizarDoadorDTO {
+  nome: string;
+  contato: string;
+  tipoSanguineo?: TipoSanguineo;
 }
 export interface DoadorPublicoDTO {
   id: number;
@@ -144,6 +150,11 @@ export interface CriarFuncionarioDTO {
   contato: string;
   email: string;
   senha: string;
+  perfil: PerfilFuncionario;
+}
+export interface AtualizarFuncionarioDTO {
+  nome: string;
+  contato: string;
   perfil: PerfilFuncionario;
 }
 export interface FuncionarioPublicoDTO {

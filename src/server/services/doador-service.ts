@@ -1,6 +1,7 @@
 import { Doador } from "../../domain/doador.ts";
+import { ehTipoSanguineoValido } from "../../domain/validadores.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
-import type { DoadorPublicoDTO } from "../../shared/tipos.ts";
+import type { AtualizarDoadorDTO, DoadorPublicoDTO } from "../../shared/tipos.ts";
 import type { Funcionario } from "../../domain/funcionario.ts";
 import { VERSAO_TERMO_LGPD_ATUAL, type CriarDoadorDTO } from "../../shared/tipos.ts";
 import type {
@@ -35,9 +36,43 @@ function validarCriarDoadorDTO(entrada: unknown): CriarDoadorDTO & { versaoTermo
   };
 }
 
+function validarAtualizarDoadorDTO(entrada: unknown): AtualizarDoadorDTO {
+  if (entrada === null || typeof entrada !== "object" || Array.isArray(entrada)) {
+    throw new ErroAplicacao(400, "PAYLOAD_INVALIDO", "Dados para atualização são obrigatórios.");
+  }
+  const obj = entrada as Record<string, unknown>;
+  const nome = typeof obj["nome"] === "string" ? obj["nome"].trim() : "";
+  const contato = typeof obj["contato"] === "string" ? obj["contato"].trim() : "";
+  const tipoRaw = obj["tipoSanguineo"];
+
+  if (nome.length < 3 || nome.length > 120) {
+    throw new ErroAplicacao(
+      400,
+      "NOME_INVALIDO",
+      "O nome completo deve ter entre 3 e 120 caracteres.",
+    );
+  }
+  if (contato.length < 5 || contato.length > 120) {
+    throw new ErroAplicacao(
+      400,
+      "CONTATO_INVALIDO",
+      "O contato deve ter entre 5 e 120 caracteres.",
+    );
+  }
+
+  const dto: AtualizarDoadorDTO = { nome, contato };
+  if (tipoRaw !== undefined && tipoRaw !== null && tipoRaw !== "") {
+    if (!ehTipoSanguineoValido(tipoRaw)) {
+      throw new ErroAplicacao(400, "TIPO_SANGUINEO_INVALIDO", "Tipo sanguíneo inválido.");
+    }
+    dto.tipoSanguineo = tipoRaw;
+  }
+  return dto;
+}
+
 function exigirPermissao(
   funcionario: Funcionario,
-  acao: "doadores:listar" | "doadores:cadastrar" | "doadores:lgpd",
+  acao: "doadores:listar" | "doadores:cadastrar" | "doadores:editar" | "doadores:lgpd",
 ): void {
   if (!funcionario.podeExecutar(acao)) {
     throw new ErroAplicacao(
@@ -134,6 +169,74 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
         entidadeId: salvo.id,
       });
       return converterDoador(salvo);
+    },
+
+    async atualizarDoador(
+      doadorId: number,
+      entrada: unknown,
+      funcionario: Funcionario,
+    ): Promise<DoadorPublicoDTO> {
+      exigirPermissao(funcionario, "doadores:editar");
+      if (!Number.isSafeInteger(doadorId) || doadorId <= 0) {
+        throw new ErroAplicacao(400, "ID_INVALIDO", "Identificador do doador inválido.");
+      }
+      const existente = await deps.doadores.buscarPorId(doadorId);
+      if (!existente) {
+        throw new ErroAplicacao(404, "DOADOR_NAO_ENCONTRADO", "Doador não encontrado.");
+      }
+      if (existente.anonimizado) {
+        throw new ErroAplicacao(
+          409,
+          "DOADOR_ANONIMIZADO",
+          "Não é possível alterar dados pessoais de um titular já anonimizado (LGPD Art. 18).",
+        );
+      }
+
+      const dto = validarAtualizarDoadorDTO(entrada);
+      const novoTipo = dto.tipoSanguineo ?? existente.tipo_sanguineo;
+
+      if (novoTipo !== existente.tipo_sanguineo) {
+        const bolsasVinculadas = await deps.bolsas.listarPorDoador(doadorId);
+        if (bolsasVinculadas.length > 0) {
+          throw new ErroAplicacao(
+            409,
+            "TIPO_SANGUINEO_BLOQUEADO_COM_BOLSAS",
+            "Não é possível alterar o tipo sanguíneo de um doador que já possui bolsas registradas (rastreabilidade sanitária).",
+          );
+        }
+      }
+
+      const entidade = comErroDeDominio(
+        () =>
+          new Doador({
+            id: existente.id,
+            nome: dto.nome,
+            cpf: existente.cpf,
+            ignorarValidacaoCpfLegado: true,
+            contato: dto.contato,
+            tipoSanguineo: novoTipo,
+            consentimentoLgpd: existente.consentimento_lgpd,
+            consentimentoEm: existente.consentimento_em,
+            versaoTermo: existente.versao_termo,
+          }),
+      );
+
+      const atualizado = await deps.doadores.atualizar(doadorId, {
+        nome: entidade.nome,
+        contato: entidade.contato,
+        tipo_sanguineo: entidade.tipoSanguineo,
+      });
+      if (!atualizado) {
+        throw new ErroAplicacao(404, "DOADOR_NAO_ENCONTRADO", "Doador não encontrado.");
+      }
+
+      await deps.auditoria.registrar({
+        funcionarioId: funcionario.id,
+        acao: "ATUALIZACAO_DOADOR",
+        entidade: "doadores",
+        entidadeId: doadorId,
+      });
+      return converterDoador(atualizado);
     },
 
     async exportarDadosDoador(doadorId: number, funcionario: Funcionario) {

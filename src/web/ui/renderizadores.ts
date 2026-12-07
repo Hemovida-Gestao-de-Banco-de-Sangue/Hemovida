@@ -489,6 +489,7 @@ export function renderizarMovimentacoes(tbody: HTMLElement, bolsas: readonly Bol
 
 export interface AcoesDoadorTabela {
   ehAdmin: boolean;
+  aoEditar: (doador: DoadorPublicoDTO) => void;
   aoExportar: (doador: DoadorPublicoDTO) => Promise<void>;
   aoAnonimizar: (doador: DoadorPublicoDTO) => Promise<void>;
   aoSelecionarParaColeta: (doador: DoadorPublicoDTO) => void;
@@ -543,6 +544,17 @@ export function renderizarDoadores(
     }
 
     if (acoes.ehAdmin) {
+      if (!anonimizado) {
+        const btnEditar = document.createElement("button");
+        btnEditar.type = "button";
+        btnEditar.className = "btn btn-secundario btn-sm";
+        btnEditar.textContent = "Editar";
+        btnEditar.addEventListener("click", () => {
+          acoes.aoEditar(d);
+        });
+        grupo.appendChild(btnEditar);
+      }
+
       const btnExportar = document.createElement("button");
       btnExportar.type = "button";
       btnExportar.className = "btn btn-secundario btn-sm";
@@ -768,7 +780,9 @@ export function renderizarAuditoria(
         ? "critico"
         : r.acao.includes("CADASTRO") || r.acao.includes("REGISTRO")
           ? "disponivel"
-          : r.acao.includes("LIMITES") || r.acao.includes("STATUS")
+          : r.acao.includes("ATUALIZACAO") ||
+              r.acao.includes("LIMITES") ||
+              r.acao.includes("STATUS")
             ? "atencao"
             : "info";
     tdAcao.appendChild(criarBadge(r.acao, varianteAcao));
@@ -789,6 +803,7 @@ export function renderizarFuncionarios(
   tbody: HTMLElement,
   funcionarios: readonly FuncionarioPublicoDTO[],
   usuarioAtualId: number,
+  aoEditar: (func: FuncionarioPublicoDTO) => void,
   aoAlternarAtivo: (func: FuncionarioPublicoDTO) => Promise<void>,
 ): void {
   tbody.replaceChildren();
@@ -828,8 +843,20 @@ export function renderizarFuncionarios(
 
     const tdAcao = document.createElement("td");
     tdAcao.className = "col-acoes";
+    const grupo = document.createElement("div");
+    grupo.className = "acoes-celula acoes-celula-funcionarios";
+
+    const btnEditar = document.createElement("button");
+    btnEditar.type = "button";
+    btnEditar.className = "btn btn-secundario btn-sm";
+    btnEditar.textContent = "Editar";
+    btnEditar.addEventListener("click", () => {
+      aoEditar(f);
+    });
+    grupo.appendChild(btnEditar);
+
     if (f.id === usuarioAtualId) {
-      tdAcao.appendChild(criarBadge("Sessão atual", "neutro"));
+      grupo.appendChild(criarBadge("Sessão atual", "neutro"));
     } else {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -838,9 +865,10 @@ export function renderizarFuncionarios(
       btn.addEventListener("click", () => {
         void aoAlternarAtivo(f);
       });
-      tdAcao.appendChild(btn);
+      grupo.appendChild(btn);
     }
 
+    tdAcao.appendChild(grupo);
     tr.append(tdId, tdNome, tdCpf, tdContato, tdPerfil, tdAtivo, tdAcao);
     tbody.appendChild(tr);
   }

@@ -1459,7 +1459,7 @@
                       <th scope="col">Contato</th>
                       <th scope="col">Perfil</th>
                       <th scope="col">Situação</th>
-                      <th scope="col" class="col-acoes">Ação</th>
+                      <th scope="col" class="col-acoes">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="lista-funcionarios"></tbody>
@@ -1613,6 +1613,163 @@
         <button id="modal-btn-cancelar" type="button" class="btn btn-secundario">Cancelar</button>
         <button id="modal-btn-confirmar" type="button" class="btn btn-primario">Confirmar</button>
       </div>
+    </dialog>
+
+    <dialog
+      id="modal-editar-doador"
+      class="modal-confirmacao modal-edicao"
+      aria-labelledby="titulo-modal-editar-doador"
+    >
+      <h2 id="titulo-modal-editar-doador" class="modal-titulo">Editar cadastro do doador</h2>
+      <p id="editar-doador-meta" class="modal-meta"></p>
+
+      <form id="form-editar-doador" class="form-empilhado" novalidate>
+        <div class="campo">
+          <label for="editar-doador-nome"
+            >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-doador-nome"
+            name="nome"
+            type="text"
+            required
+            minlength="3"
+            maxlength="120"
+            aria-describedby="erro-editar-doador-nome"
+          />
+          <span id="erro-editar-doador-nome" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-doador-contato"
+            >Contato (telefone ou e-mail)
+            <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-doador-contato"
+            name="contato"
+            type="text"
+            placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+            required
+            minlength="5"
+            maxlength="120"
+            aria-describedby="erro-editar-doador-contato"
+          />
+          <span id="erro-editar-doador-contato" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-doador-tipo"
+            >Tipo sanguíneo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <select
+            id="editar-doador-tipo"
+            name="tipoSanguineo"
+            required
+            aria-describedby="erro-editar-doador-tipo ajuda-editar-doador-tipo"
+          >
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+          <p id="ajuda-editar-doador-tipo" class="campo-ajuda"></p>
+          <span id="erro-editar-doador-tipo" class="msg-erro" role="alert"></span>
+        </div>
+
+        <p class="campo-ajuda">
+          CPF e aceite LGPD permanecem imutáveis. Toda edição é registrada na auditoria.
+        </p>
+
+        <div class="modal-acoes">
+          <button id="btn-cancelar-editar-doador" type="button" class="btn btn-secundario">
+            Cancelar
+          </button>
+          <button id="btn-salvar-editar-doador" type="submit" class="btn btn-primario">
+            Salvar alterações
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="modal-editar-funcionario"
+      class="modal-confirmacao modal-edicao"
+      aria-labelledby="titulo-modal-editar-func"
+    >
+      <h2 id="titulo-modal-editar-func" class="modal-titulo">Editar cadastro do funcionário</h2>
+      <p id="editar-func-meta" class="modal-meta"></p>
+
+      <form id="form-editar-funcionario" class="form-empilhado" novalidate>
+        <div class="campo">
+          <label for="editar-func-nome"
+            >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-func-nome"
+            name="nome"
+            type="text"
+            required
+            minlength="3"
+            maxlength="120"
+            aria-describedby="erro-editar-func-nome"
+          />
+          <span id="erro-editar-func-nome" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-func-contato"
+            >Contato <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-func-contato"
+            name="contato"
+            type="text"
+            placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+            required
+            minlength="5"
+            maxlength="120"
+            aria-describedby="erro-editar-func-contato"
+          />
+          <span id="erro-editar-func-contato" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-func-perfil"
+            >Perfil de acesso <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <select
+            id="editar-func-perfil"
+            name="perfil"
+            required
+            aria-describedby="erro-editar-func-perfil ajuda-editar-func-perfil"
+          >
+            <option value="admin">Administrador (acesso total)</option>
+            <option value="coletor">Coletor (doadores e coletas)</option>
+            <option value="estoquista">Estoquista (estoque e baixas)</option>
+            <option value="gestor">Gestor (somente auditoria)</option>
+          </select>
+          <p id="ajuda-editar-func-perfil" class="campo-ajuda"></p>
+          <span id="erro-editar-func-perfil" class="msg-erro" role="alert"></span>
+        </div>
+
+        <p class="campo-ajuda">
+          CPF e credencial de login permanecem protegidos. A edição é registrada na auditoria.
+        </p>
+
+        <div class="modal-acoes">
+          <button id="btn-cancelar-editar-func" type="button" class="btn btn-secundario">
+            Cancelar
+          </button>
+          <button id="btn-salvar-editar-func" type="submit" class="btn btn-primario">
+            Salvar alterações
+          </button>
+        </div>
+      </form>
     </dialog>
 
     <div

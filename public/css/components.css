@@ -1872,6 +1872,21 @@ td.col-acoes {
   font-size: 12px;
 }
 
+.col-acoes .badge-status {
+  min-height: 32px;
+  padding: 0 10px;
+  justify-content: center;
+}
+
+.acoes-celula-funcionarios > :first-child {
+  min-width: 68px;
+}
+
+.acoes-celula-funcionarios > :nth-child(2) {
+  min-width: 104px;
+  justify-content: center;
+}
+
 .paginacao-tabela {
   display: flex;
   align-items: center;
@@ -1923,6 +1938,17 @@ td.col-acoes {
   max-width: 460px;
   width: calc(100% - 32px);
   box-shadow: var(--shadow-md);
+}
+
+.modal-edicao {
+  max-width: 520px;
+}
+
+.modal-meta {
+  margin: 0 0 var(--space-16);
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-confirmacao::backdrop {

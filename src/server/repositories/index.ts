@@ -20,12 +20,14 @@ import {
 import { obterLimitesEstoqueDB, salvarLimitesEstoqueDB } from "./configuracao-repository.ts";
 import {
   anonimizarDoadorDB,
+  atualizarDoadorDB,
   buscarDoadorPorIdDB,
   inserirDoadorDB,
   listarDoadoresDB,
 } from "./doador-repository.ts";
 import {
   atualizarAtivoFuncionarioDB,
+  atualizarFuncionarioDB,
   buscarFuncionarioPorIdDB,
   criarUsuarioAuthAdmin,
   inserirFuncionarioDB,
@@ -40,6 +42,7 @@ export const repositorioDoadoresSupabase: RepositorioDoadores = {
   listar: listarDoadoresDB,
   buscarPorId: buscarDoadorPorIdDB,
   inserir: inserirDoadorDB,
+  atualizar: atualizarDoadorDB,
   anonimizar: anonimizarDoadorDB,
 };
 
@@ -67,6 +70,7 @@ export const repositorioFuncionariosSupabase: RepositorioFuncionarios = {
   listar: listarFuncionariosDB,
   buscarPorId: buscarFuncionarioPorIdDB,
   inserir: inserirFuncionarioDB,
+  atualizar: atualizarFuncionarioDB,
   atualizarAtivo: atualizarAtivoFuncionarioDB,
   criarUsuarioAuth: criarUsuarioAuthAdmin,
   removerUsuarioAuth: removerUsuarioAuthAdmin,

@@ -3,6 +3,7 @@
  * Endpoints de gestão de funcionários (exclusivo admin):
  *   GET   /api/funcionarios
  *   POST  /api/funcionarios
+ *   PATCH /api/funcionarios/:id
  *   PATCH /api/funcionarios/:id/ativo
  */
 import { autenticarRequisicao, exigirPerfis, type ValidadorSessao } from "../middleware/auth.ts";
@@ -46,6 +47,15 @@ export function criarHandlersFuncionarios(deps: DependenciasFuncionariosHandlers
     return json({ funcionario }, 201);
   };
 
+  const atualizar: Handler = async ({ req, params }) => {
+    const ator = await autenticarRequisicao(req, deps.validadorSessao);
+    exigirPerfis(ator, ["admin"]);
+    const id = validarIdPositivo(params["id"], "id");
+    const corpo = await lerObjetoJson(req);
+    const funcionario = await service.atualizarFuncionario(id, corpo, ator);
+    return json({ funcionario }, 200);
+  };
+
   const alterarAtivo: Handler = async ({ req, params }) => {
     const ator = await autenticarRequisicao(req, deps.validadorSessao);
     exigirPerfis(ator, ["admin"]);
@@ -55,7 +65,7 @@ export function criarHandlersFuncionarios(deps: DependenciasFuncionariosHandlers
     return json({ funcionario }, 200);
   };
 
-  return { listar, cadastrar, alterarAtivo };
+  return { listar, cadastrar, atualizar, alterarAtivo };
 }
 
 export const handlersFuncionarios = criarHandlersFuncionarios();

@@ -781,6 +781,9 @@ function atualizarTabelaDoadores(): void {
 
   renderizarDoadores(tbody, pagina.itens, {
     ehAdmin: ehAdmin(estado.usuario.perfil),
+    aoEditar: (doador) => {
+      abrirModalEditarDoador(doador);
+    },
     aoExportar: async (doador) => {
       await lidarExportarLgpd(doador);
     },
@@ -996,31 +999,39 @@ function atualizarTabelaFuncionarios(): void {
     }
   }
 
-  renderizarFuncionarios(tbody, pagina.itens, estado.usuario.id, async (func) => {
-    const novoEstado = !func.ativo;
-    const ok = await confirmarEmModal(
-      novoEstado ? `Reativar ${func.nome}?` : `Desativar ${func.nome}?`,
-      novoEstado
-        ? `O acesso do perfil "${ROTULOS_PERFIL[func.perfil]}" será reativado imediatamente.`
-        : `A conta de ${func.nome} será bloqueada imediatamente para novas requisições.`,
-      novoEstado ? "Reativar acesso" : "Desativar acesso",
-    );
-    if (!ok) return;
+  renderizarFuncionarios(
+    tbody,
+    pagina.itens,
+    estado.usuario.id,
+    (func) => {
+      abrirModalEditarFuncionario(func);
+    },
+    async (func) => {
+      const novoEstado = !func.ativo;
+      const ok = await confirmarEmModal(
+        novoEstado ? `Reativar ${func.nome}?` : `Desativar ${func.nome}?`,
+        novoEstado
+          ? `O acesso do perfil "${ROTULOS_PERFIL[func.perfil]}" será reativado imediatamente.`
+          : `A conta de ${func.nome} será bloqueada imediatamente para novas requisições.`,
+        novoEstado ? "Reativar acesso" : "Desativar acesso",
+      );
+      if (!ok) return;
 
-    try {
-      await api.alterarAtivoFuncionario(func.id, novoEstado);
-      exibirToast(
-        "sucesso",
-        `Funcionário ${func.nome} ${novoEstado ? "reativado" : "desativado"} com sucesso.`,
-      );
-      await recarregarDados(true);
-    } catch (erro: unknown) {
-      exibirToast(
-        "erro",
-        erro instanceof ErroHttp ? erro.message : "Não foi possível alterar o status.",
-      );
-    }
-  });
+      try {
+        await api.alterarAtivoFuncionario(func.id, novoEstado);
+        exibirToast(
+          "sucesso",
+          `Funcionário ${func.nome} ${novoEstado ? "reativado" : "desativado"} com sucesso.`,
+        );
+        await recarregarDados(true);
+      } catch (erro: unknown) {
+        exibirToast(
+          "erro",
+          erro instanceof ErroHttp ? erro.message : "Não foi possível alterar o status.",
+        );
+      }
+    },
+  );
 
   renderizarPaginacao(paginacaoEl, pagina, "funcionário(s)", (novaPagina) => {
     estado.paginaFuncionarios = novaPagina;
@@ -2084,6 +2095,313 @@ function configurarNavegacaoEControles(): void {
   });
 }
 
+let doadorEmEdicaoId: number | null = null;
+let funcionarioEmEdicaoId: number | null = null;
+let focoAntesModalEdicao: HTMLElement | null = null;
+
+function abrirModalEditarDoador(doador: DoadorPublicoDTO): void {
+  const dialog = document.getElementById("modal-editar-doador");
+  const form = document.getElementById("form-editar-doador");
+  const meta = document.getElementById("editar-doador-meta");
+  const nomeEl = document.getElementById("editar-doador-nome");
+  const contatoEl = document.getElementById("editar-doador-contato");
+  const tipoEl = document.getElementById("editar-doador-tipo");
+  const ajudaTipo = document.getElementById("ajuda-editar-doador-tipo");
+
+  if (
+    !(dialog instanceof HTMLDialogElement) ||
+    !(form instanceof HTMLFormElement) ||
+    !(nomeEl instanceof HTMLInputElement) ||
+    !(contatoEl instanceof HTMLInputElement) ||
+    !(tipoEl instanceof HTMLSelectElement)
+  ) {
+    return;
+  }
+
+  limparErrosFormulario(form);
+  doadorEmEdicaoId = doador.id;
+  focoAntesModalEdicao =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  const possuiBolsas = estado.bolsas.some((b) => b.doadorId === doador.id);
+
+  if (meta) {
+    meta.textContent = `CPF: ${doador.cpfMascarado} · Termo LGPD v${doador.versaoTermo} (${formatarDataBr(doador.consentimentoEm)})`;
+  }
+  nomeEl.value = doador.nome;
+  contatoEl.value = formatarContatoInput(doador.contato);
+  tipoEl.value = doador.tipoSanguineo;
+  tipoEl.disabled = possuiBolsas;
+  if (ajudaTipo) {
+    ajudaTipo.textContent = possuiBolsas
+      ? "Bloqueado porque este doador já possui bolsas registradas (rastreabilidade sanitária)."
+      : "Editável enquanto não houver bolsas vinculadas a este doador.";
+  }
+
+  dialog.showModal();
+  nomeEl.focus();
+}
+
+function configurarModalEditarDoador(): void {
+  const dialog = document.getElementById("modal-editar-doador");
+  const form = document.getElementById("form-editar-doador");
+  const contatoEl = document.getElementById("editar-doador-contato");
+  const btnCancelar = document.getElementById("btn-cancelar-editar-doador");
+  const btnSalvar = document.getElementById("btn-salvar-editar-doador");
+  const alerta = document.getElementById("alerta-global");
+
+  if (!(dialog instanceof HTMLDialogElement) || !(form instanceof HTMLFormElement)) return;
+  vincularLimpezaErroAoEditar(form);
+
+  if (contatoEl instanceof HTMLInputElement) {
+    contatoEl.addEventListener("input", () => {
+      contatoEl.value = formatarContatoInput(contatoEl.value);
+    });
+  }
+
+  const fechar = () => {
+    doadorEmEdicaoId = null;
+    if (dialog.open) dialog.close();
+    focoAntesModalEdicao?.focus();
+    focoAntesModalEdicao = null;
+  };
+
+  btnCancelar?.addEventListener("click", fechar);
+  dialog.addEventListener("cancel", (ev) => {
+    ev.preventDefault();
+    fechar();
+  });
+
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    void (async () => {
+      if (doadorEmEdicaoId === null) return;
+      limparErrosFormulario(form);
+      ocultarAlertaBanner(alerta);
+
+      const nomeEl = document.getElementById("editar-doador-nome");
+      const tipoEl = document.getElementById("editar-doador-tipo");
+      if (
+        !(nomeEl instanceof HTMLInputElement) ||
+        !(contatoEl instanceof HTMLInputElement) ||
+        !(tipoEl instanceof HTMLSelectElement)
+      ) {
+        return;
+      }
+
+      let valido = true;
+      const nome = nomeEl.value.trim();
+      const contato = contatoEl.value.trim();
+      const tipo = tipoEl.value as TipoSanguineo;
+
+      if (nome.length < 3 || nome.length > 120) {
+        exibirErroCampo(
+          nomeEl,
+          "erro-editar-doador-nome",
+          "Informe o nome completo (3 a 120 caracteres).",
+        );
+        valido = false;
+      }
+      if (!validarContato(contato)) {
+        exibirErroCampo(
+          contatoEl,
+          "erro-editar-doador-contato",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+        );
+        valido = false;
+      }
+      if (!valido) {
+        focarPrimeiroErro(form);
+        return;
+      }
+
+      if (btnSalvar instanceof HTMLButtonElement) {
+        btnSalvar.disabled = true;
+        btnSalvar.textContent = "Salvando...";
+      }
+
+      try {
+        const payload = tipoEl.disabled
+          ? { nome, contato }
+          : { nome, contato, tipoSanguineo: tipo };
+        const res = await api.atualizarDoador(doadorEmEdicaoId, payload);
+        fechar();
+        exibirAlertaBanner(
+          alerta,
+          "sucesso",
+          `Cadastro do doador ${res.doador.nome} atualizado com sucesso.`,
+        );
+        anunciarStatus(`Cadastro do doador ${res.doador.nome} atualizado.`);
+        await recarregarDados(true);
+      } catch (erro: unknown) {
+        exibirToast(
+          "erro",
+          erro instanceof ErroHttp ? erro.message : "Não foi possível atualizar o doador.",
+        );
+      } finally {
+        if (btnSalvar instanceof HTMLButtonElement) {
+          btnSalvar.disabled = false;
+          btnSalvar.textContent = "Salvar alterações";
+        }
+      }
+    })();
+  });
+}
+
+function abrirModalEditarFuncionario(func: FuncionarioPublicoDTO): void {
+  const dialog = document.getElementById("modal-editar-funcionario");
+  const form = document.getElementById("form-editar-funcionario");
+  const meta = document.getElementById("editar-func-meta");
+  const nomeEl = document.getElementById("editar-func-nome");
+  const contatoEl = document.getElementById("editar-func-contato");
+  const perfilEl = document.getElementById("editar-func-perfil");
+  const ajudaPerfil = document.getElementById("ajuda-editar-func-perfil");
+
+  if (
+    !(dialog instanceof HTMLDialogElement) ||
+    !(form instanceof HTMLFormElement) ||
+    !(nomeEl instanceof HTMLInputElement) ||
+    !(contatoEl instanceof HTMLInputElement) ||
+    !(perfilEl instanceof HTMLSelectElement)
+  ) {
+    return;
+  }
+
+  limparErrosFormulario(form);
+  funcionarioEmEdicaoId = func.id;
+  focoAntesModalEdicao =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  const ehPropriaSessao = estado.usuario?.id === func.id;
+
+  if (meta) {
+    meta.textContent = `Funcionário #${String(func.id)} · CPF: ${func.cpfMascarado}`;
+  }
+  nomeEl.value = func.nome;
+  contatoEl.value = formatarContatoInput(func.contato);
+  perfilEl.value = func.perfil;
+  perfilEl.disabled = ehPropriaSessao;
+  if (ajudaPerfil) {
+    ajudaPerfil.textContent = ehPropriaSessao
+      ? "Não é possível alterar o perfil da própria conta de administrador."
+      : "A mudança de perfil entra em vigor na próxima requisição do usuário.";
+  }
+
+  dialog.showModal();
+  nomeEl.focus();
+}
+
+function configurarModalEditarFuncionario(): void {
+  const dialog = document.getElementById("modal-editar-funcionario");
+  const form = document.getElementById("form-editar-funcionario");
+  const contatoEl = document.getElementById("editar-func-contato");
+  const btnCancelar = document.getElementById("btn-cancelar-editar-func");
+  const btnSalvar = document.getElementById("btn-salvar-editar-func");
+  const alerta = document.getElementById("alerta-global");
+
+  if (!(dialog instanceof HTMLDialogElement) || !(form instanceof HTMLFormElement)) return;
+  vincularLimpezaErroAoEditar(form);
+
+  if (contatoEl instanceof HTMLInputElement) {
+    contatoEl.addEventListener("input", () => {
+      contatoEl.value = formatarContatoInput(contatoEl.value);
+    });
+  }
+
+  const fechar = () => {
+    funcionarioEmEdicaoId = null;
+    if (dialog.open) dialog.close();
+    focoAntesModalEdicao?.focus();
+    focoAntesModalEdicao = null;
+  };
+
+  btnCancelar?.addEventListener("click", fechar);
+  dialog.addEventListener("cancel", (ev) => {
+    ev.preventDefault();
+    fechar();
+  });
+
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    void (async () => {
+      if (funcionarioEmEdicaoId === null) return;
+      limparErrosFormulario(form);
+      ocultarAlertaBanner(alerta);
+
+      const nomeEl = document.getElementById("editar-func-nome");
+      const perfilEl = document.getElementById("editar-func-perfil");
+      if (
+        !(nomeEl instanceof HTMLInputElement) ||
+        !(contatoEl instanceof HTMLInputElement) ||
+        !(perfilEl instanceof HTMLSelectElement)
+      ) {
+        return;
+      }
+
+      let valido = true;
+      const nome = nomeEl.value.trim();
+      const contato = contatoEl.value.trim();
+      const perfil = perfilEl.value as PerfilFuncionario;
+
+      if (nome.length < 3 || nome.length > 120) {
+        exibirErroCampo(
+          nomeEl,
+          "erro-editar-func-nome",
+          "Informe o nome completo (3 a 120 caracteres).",
+        );
+        valido = false;
+      }
+      if (!validarContato(contato)) {
+        exibirErroCampo(
+          contatoEl,
+          "erro-editar-func-contato",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+        );
+        valido = false;
+      }
+      if (!valido) {
+        focarPrimeiroErro(form);
+        return;
+      }
+
+      if (btnSalvar instanceof HTMLButtonElement) {
+        btnSalvar.disabled = true;
+        btnSalvar.textContent = "Salvando...";
+      }
+
+      try {
+        const res = await api.atualizarFuncionario(funcionarioEmEdicaoId, {
+          nome,
+          contato,
+          perfil,
+        });
+        if (estado.usuario && res.funcionario.id === estado.usuario.id) {
+          estado.usuario = { ...estado.usuario, nome: res.funcionario.nome };
+          aplicarPermissoesInterface(estado.usuario);
+        }
+        fechar();
+        exibirAlertaBanner(
+          alerta,
+          "sucesso",
+          `Cadastro de ${res.funcionario.nome} atualizado com sucesso.`,
+        );
+        anunciarStatus(`Cadastro do funcionário ${res.funcionario.nome} atualizado.`);
+        await recarregarDados(true);
+      } catch (erro: unknown) {
+        exibirToast(
+          "erro",
+          erro instanceof ErroHttp ? erro.message : "Não foi possível atualizar o funcionário.",
+        );
+      } finally {
+        if (btnSalvar instanceof HTMLButtonElement) {
+          btnSalvar.disabled = false;
+          btnSalvar.textContent = "Salvar alterações";
+        }
+      }
+    })();
+  });
+}
+
 async function inicializar(): Promise<void> {
   configurarNavegacaoEControles();
   configurarFormularioDoador();
@@ -2091,6 +2409,8 @@ async function inicializar(): Promise<void> {
   configurarFormularioFuncionario();
   configurarFormularioLimites();
   configurarSaidaBolsas();
+  configurarModalEditarDoador();
+  configurarModalEditarFuncionario();
 
   try {
     const sessao = await api.me();

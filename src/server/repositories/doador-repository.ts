@@ -1,6 +1,7 @@
 import type { TipoSanguineo } from "../../shared/tipos.ts";
 import { obterSupabaseAdmin } from "../lib/supabase.ts";
 import { ErroAplicacao } from "../middleware/erros.ts";
+import type { AtualizarDoadorDB } from "../services/portas.ts";
 
 export interface DoadorRowDB {
   id: number;
@@ -87,6 +88,31 @@ export async function inserirDoadorDB(novo: InserirDoadorDB): Promise<DoadorRegi
   }
 
   return mapearDoador(data);
+}
+
+export async function atualizarDoadorDB(
+  id: number,
+  dados: AtualizarDoadorDB,
+): Promise<DoadorRegistroDB | null> {
+  const supabase = obterSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("doadores")
+    .update({
+      nome: dados.nome,
+      contato: dados.contato,
+      tipo_sanguineo: dados.tipo_sanguineo,
+    })
+    .eq("id", id)
+    .select(
+      "id, nome, tipo_sanguineo, cpf, contato, consentimento_lgpd, consentimento_em, versao_termo",
+    )
+    .maybeSingle<DoadorRowDB>();
+
+  if (error) {
+    throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar cadastro do doador.");
+  }
+
+  return data ? mapearDoador(data) : null;
 }
 
 /**

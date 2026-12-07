@@ -3,6 +3,7 @@
  * Endpoints de doadores e direitos do titular LGPD Art. 18:
  *   GET    /api/doadores            (admin, coletor)
  *   POST   /api/doadores            (admin, coletor; exige consentimento LGPD)
+ *   PATCH  /api/doadores/:id        (admin; retificação cadastral com auditoria)
  *   GET    /api/doadores/:id/dados  (admin; exportação LGPD)
  *   DELETE /api/doadores/:id/dados  (admin; anonimização LGPD)
  */
@@ -46,6 +47,15 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
     return json({ doador }, 201);
   };
 
+  const atualizar: Handler = async ({ req, params }) => {
+    const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
+    exigirPerfis(funcionario, ["admin"]);
+    const id = validarIdPositivo(params["id"], "id");
+    const corpo = await lerObjetoJson(req);
+    const doador = await service.atualizarDoador(id, corpo, funcionario);
+    return json({ doador }, 200);
+  };
+
   const exportarDados: Handler = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
     exigirPerfis(funcionario, ["admin"]);
@@ -62,7 +72,7 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
     return json(resultado, 200);
   };
 
-  return { listar, cadastrar, exportarDados, eliminarDados };
+  return { listar, cadastrar, atualizar, exportarDados, eliminarDados };
 }
 
 export const handlersDoadores = criarHandlersDoadores();

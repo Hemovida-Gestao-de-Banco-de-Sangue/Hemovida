@@ -1,6 +1,10 @@
 import { Funcionario } from "../../domain/funcionario.ts";
 import { ehPerfilValido, limparCpf, validarCpf } from "../../domain/validadores.ts";
-import type { CriarFuncionarioDTO, FuncionarioPublicoDTO } from "../../shared/tipos.ts";
+import type {
+  AtualizarFuncionarioDTO,
+  CriarFuncionarioDTO,
+  FuncionarioPublicoDTO,
+} from "../../shared/tipos.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
 import { validarIdPositivo } from "../middleware/validacao.ts";
 import type {
@@ -70,6 +74,36 @@ function validarCriarFuncionarioDTO(entrada: unknown): CriarFuncionarioDTO {
   }
 
   return { nome, cpf, contato, email, senha, perfil };
+}
+
+function validarAtualizarFuncionarioDTO(entrada: unknown): AtualizarFuncionarioDTO {
+  if (entrada === null || typeof entrada !== "object" || Array.isArray(entrada)) {
+    throw new ErroAplicacao(400, "PAYLOAD_INVALIDO", "Dados para atualização são obrigatórios.");
+  }
+  const obj = entrada as Record<string, unknown>;
+  const nome = typeof obj["nome"] === "string" ? obj["nome"].trim() : "";
+  const contato = typeof obj["contato"] === "string" ? obj["contato"].trim() : "";
+  const perfil = obj["perfil"];
+
+  if (nome.length < 3 || nome.length > 120) {
+    throw new ErroAplicacao(
+      400,
+      "NOME_INVALIDO",
+      "O nome completo deve ter entre 3 e 120 caracteres.",
+    );
+  }
+  if (contato.length < 5 || contato.length > 120) {
+    throw new ErroAplicacao(
+      400,
+      "CONTATO_INVALIDO",
+      "O contato deve ter entre 5 e 120 caracteres.",
+    );
+  }
+  if (!ehPerfilValido(perfil)) {
+    throw new ErroAplicacao(400, "PERFIL_INVALIDO", "Perfil de funcionário inválido.");
+  }
+
+  return { nome, contato, perfil };
 }
 
 function paraPublicoDTO(reg: FuncionarioRegistroDB): FuncionarioPublicoDTO {
@@ -149,6 +183,60 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
         await deps.funcionarios.removerUsuarioAuth(authUserId).catch(() => undefined);
         throw erro;
       }
+    },
+
+    async atualizarFuncionario(
+      funcionarioId: number,
+      entrada: unknown,
+      ator: Funcionario,
+    ): Promise<FuncionarioPublicoDTO> {
+      exigirAdmin(ator);
+      const id = validarIdPositivo(funcionarioId, "id");
+      const dto = validarAtualizarFuncionarioDTO(entrada);
+
+      if (id === ator.id && dto.perfil !== "admin") {
+        throw new ErroAplicacao(
+          400,
+          "AUTORREBAIXAMENTO_PROIBIDO",
+          "Você não pode alterar o perfil da própria conta de administrador.",
+        );
+      }
+
+      const existente = await deps.funcionarios.buscarPorId(id);
+      if (!existente) {
+        throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcionário não encontrado.");
+      }
+
+      const entidade = comErroDeDominio(
+        () =>
+          new Funcionario({
+            id: existente.id,
+            nome: dto.nome,
+            cpf: existente.cpf,
+            contato: dto.contato,
+            perfil: dto.perfil,
+            ativo: existente.ativo,
+            authUserId: existente.auth_user_id,
+            ignorarValidacaoCpfLegado: true,
+          }),
+      );
+
+      const atualizado = await deps.funcionarios.atualizar(id, {
+        nome: entidade.nome,
+        contato: entidade.contato,
+        perfil: entidade.perfil,
+      });
+      if (!atualizado) {
+        throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcionário não encontrado.");
+      }
+
+      await deps.auditoria.registrar({
+        funcionarioId: ator.id,
+        acao: "ATUALIZACAO_FUNCIONARIO",
+        entidade: "funcionarios",
+        entidadeId: id,
+      });
+      return paraPublicoDTO(atualizado);
     },
 
     async alterarStatusAtivo(
