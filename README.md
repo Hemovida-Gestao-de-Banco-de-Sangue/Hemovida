@@ -2,7 +2,7 @@
 
 Plataforma web para registrar doadores voluntários, controlar coletas e monitorar o estoque de
 bolsas de sangue por tipo sanguíneo. **TypeScript puro**, API em **Netlify Functions**, banco no
-**Supabase**, com **LGPD**, segurança e **acessibilidade** (WCAG 2.1 AA).
+**Supabase**, com **LGPD**, segurança e **acessibilidade** (WCAG 2.2 AA).
 
 ## Requisitos
 

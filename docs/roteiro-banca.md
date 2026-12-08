@@ -27,7 +27,7 @@
   - Chamar `/api/estoque` sem sessão → `HTTP 401`.
   - Autenticar como **coletor** e tentar `PATCH /api/bolsas/:id/baixar` → `HTTP 403`.
   - Mostrar headers em `netlify.toml` (CSP restritiva sem `unsafe-inline`, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`) e RLS sem policies para `anon`/`authenticated`.
-- **Acessibilidade (WCAG 2.1 AA):** demonstrar navegação completa por teclado (`Tab`, link "Pular para o conteúdo", foco visível, `aria-live="polite"`, contraste >= 4.5:1 em tema claro e escuro, alertas com texto e ícone além da cor).
+- **Acessibilidade (WCAG 2.2 AA):** demonstrar navegação completa por teclado (`Tab`, `Escape` fechando menus/popovers/modais, link "Pular para o conteúdo", foco visível nunca encoberto pela barra fixa — SC 2.4.11, alvos de clique mínimos de 24×24 px — SC 2.5.8, ajuda consistente — SC 3.2.6, autenticação acessível com `autocomplete` e sem bloqueio de colar — SC 3.3.8, `aria-live="polite"`, contraste >= 4.5:1 em tema claro e escuro, alertas com texto e ícone além da cor).
 
 ## 5. Modelagem OO, Testes e Próximos Passos (2 min)
 

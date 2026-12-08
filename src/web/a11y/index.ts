@@ -1,5 +1,5 @@
 /**
- * DONO: P4 (acessibilidade WCAG 2.1 AA).
+ * DONO: P4 (acessibilidade WCAG 2.2 AA).
  * Utilitários de foco previsível, associação de erros via aria-invalid/aria-describedby,
  * região aria-live, máscara de CPF e diálogo acessível de confirmação.
  */

@@ -1,5 +1,5 @@
 :root {
-  /* Paleta institucional fiel Johnson & Johnson (WCAG 2.1 AA >= 4.5:1) */
+  /* Paleta institucional fiel Johnson & Johnson (WCAG 2.2 AA >= 4.5:1) */
   --red-900: #8f0d00;
   --red-700: #ca1400;
   --red-600: #eb1700;
@@ -20,9 +20,11 @@
   --border-strong: #c8c3be;
   --border-critical: #f4b7b0;
 
-  /* Tipografia (WCAG 2.1 AA >= 4.5:1) */
+  /* Tipografia (WCAG 2.2 AA >= 4.5:1) */
   --text-primary: #1f1d1c;
   --text-secondary: #595552;
+  --text-accent: #ca1400;
+  --text-accent-hover: #a61000;
   --text-inverse: #ffffff;
   --text-on-brand-muted: rgba(255, 255, 255, 0.9);
 
@@ -91,11 +93,13 @@
 
   --text-primary: #f6f4f3;
   --text-secondary: #b5aeaa;
+  --text-accent: #ff7a6b;
+  --text-accent-hover: #ff9c90;
   --text-inverse: #ffffff;
   --text-on-brand-muted: rgba(255, 255, 255, 0.88);
 
   --action-primary: #d91c09;
-  --action-primary-hover: #eb2c17;
+  --action-primary-hover: #c21706;
   --action-primary-text: #ffffff;
   --action-focus: #66b2ff;
 

@@ -1,7 +1,7 @@
 /**
  * DONO: P4 (frontend).
  * Controlador da tela de login (/login.html).
- * Valida campos no cliente com acessibilidade WCAG 2.1 AA, alterna tema e autentica via cookie HttpOnly.
+ * Valida campos no cliente com acessibilidade WCAG 2.2 AA, alterna tema e autentica via cookie HttpOnly.
  */
 import {
   exibirAlertaBanner,
@@ -9,6 +9,7 @@ import {
   focarPrimeiroErro,
   limparErrosFormulario,
   ocultarAlertaBanner,
+  vincularLimpezaErroAoEditar,
 } from "./a11y/index.ts";
 import { api, ErroHttp } from "./api-client.ts";
 import { inicializarBotaoTema } from "./ui/tema.ts";
@@ -42,6 +43,7 @@ const alerta = document.getElementById("alerta-login");
 const btnEntrar = document.getElementById("btn-entrar");
 
 if (form instanceof HTMLFormElement && alerta) {
+  vincularLimpezaErroAoEditar(form);
   form.addEventListener("submit", (evento) => {
     evento.preventDefault();
     void (async () => {

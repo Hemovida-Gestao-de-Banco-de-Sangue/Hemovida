@@ -394,6 +394,7 @@ function navegarPara(view: ViewId, focarConteudo = false, rolarParaTopo = true):
 
   const breadcrumb = document.getElementById("breadcrumb-atual");
   if (breadcrumb) breadcrumb.textContent = ROTULOS_VIEW[viewEfetiva];
+  document.title = `${ROTULOS_VIEW[viewEfetiva]} — Hemovida`;
 
   if (window.location.hash !== `#${viewEfetiva}`) {
     window.history.replaceState(null, "", `#${viewEfetiva}`);
@@ -2047,6 +2048,11 @@ function configurarNavegacaoEControles(): void {
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && popoverAlertas && !popoverAlertas.hidden) {
       fecharPopoverAlertas(true);
+      return;
+    }
+    if (ev.key === "Escape" && sidebar?.classList.contains("aberta")) {
+      fecharSidebarMobile();
+      if (btnMenu instanceof HTMLElement) btnMenu.focus();
     }
   });
 

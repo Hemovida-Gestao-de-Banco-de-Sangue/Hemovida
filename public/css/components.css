@@ -6,6 +6,9 @@
 
 html {
   scroll-behavior: smooth;
+  /* WCAG 2.2 SC 2.4.11 (Focus Not Obscured): evita que topbar/toasts cubram o elemento focado */
+  scroll-padding-top: 96px;
+  scroll-padding-bottom: 96px;
 }
 
 body {
@@ -22,16 +25,24 @@ body {
 }
 
 a {
-  color: var(--action-primary);
+  color: var(--text-accent);
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--action-primary-hover);
+  color: var(--text-accent-hover);
 }
 
 :focus-visible {
   outline: 3px solid var(--action-focus);
+  outline-offset: 2px;
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 96px;
+}
+
+.privacidade-header :focus-visible,
+.login-marca :focus-visible {
+  outline: 3px solid #ffffff;
   outline-offset: 2px;
 }
 
@@ -89,7 +100,7 @@ td {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--action-primary);
+  color: var(--text-accent);
   margin: 0 0 var(--space-4);
 }
 
@@ -332,13 +343,20 @@ select:disabled {
   gap: var(--space-12);
 }
 
-.campo-checkbox input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
+.campo-checkbox input[type="checkbox"],
+td input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--action-primary);
   cursor: pointer;
+}
+
+.campo-checkbox input[type="checkbox"] {
+  margin-top: 1px;
 }
 
 .campo-checkbox label {
@@ -821,6 +839,12 @@ select:disabled {
   gap: 4px;
 }
 
+.login-rodape a,
+.app-rodape a {
+  display: inline-block;
+  padding: 4px 2px;
+}
+
 /* ============================================================
    TELA 04–07 · APP SHELL (Sidebar 232px + Topbar 76px)
    ============================================================ */
@@ -877,7 +901,8 @@ select:disabled {
   display: block;
 }
 
-.login-marca .marca-logo-svg {
+.login-marca .marca-logo-svg,
+.privacidade-header .marca-logo-svg {
   width: 52px;
   height: 52px;
   padding: 6px;
@@ -952,7 +977,7 @@ select:disabled {
   line-height: 26px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--action-primary);
+  color: var(--text-accent);
   margin: 0;
 }
 
@@ -1010,7 +1035,7 @@ select:disabled {
 .nav-item[aria-current="page"],
 .nav-item.ativo {
   background: var(--surface-selected);
-  color: var(--action-primary);
+  color: var(--text-accent);
 }
 
 .sidebar-divisor {
@@ -1311,7 +1336,8 @@ select:disabled {
 }
 
 .notif-btn-acao {
-  height: 28px;
+  min-height: 28px;
+  min-width: 28px;
   padding: 0 9px;
   border-radius: var(--radius-6);
   border: 1px solid var(--border-default);
@@ -1773,7 +1799,7 @@ select:disabled {
 
 .passo-num.ativo {
   background: var(--surface-selected);
-  color: var(--action-primary);
+  color: var(--text-accent);
 }
 
 .passo-item strong {
@@ -1861,8 +1887,8 @@ select:disabled {
 
 .filtro-pill[aria-pressed="true"] {
   background: var(--surface-selected);
-  border-color: var(--action-primary);
-  color: var(--action-primary);
+  border-color: var(--text-accent);
+  color: var(--text-accent);
 }
 
 .tabela-wrapper {
@@ -2082,6 +2108,10 @@ td.col-acoes {
   color: var(--text-inverse);
   font-weight: 600;
   font-size: 13px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
 }
 
 .privacidade-main {
