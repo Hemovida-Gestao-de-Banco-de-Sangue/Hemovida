@@ -5,7 +5,7 @@ import type {
   StatusBolsa,
   TipoSanguineo,
 } from "../../shared/tipos.ts";
-import { ErroAplicacao } from "../middleware/erros.js";
+import { ErroAplicacao } from "../middleware/erros.ts";
 
 export interface SupabaseDatabase {
   public: {
@@ -139,6 +139,39 @@ export interface SupabaseDatabase {
           entidade?: string;
           entidade_id?: number | null;
           criado_em?: string;
+        };
+        Relationships: [];
+      };
+      configuracoes_estoque: {
+        Row: {
+          id: number;
+          volume_minimo_ml: number;
+          volume_maximo_ml: number;
+          prazo_validade_dias: number;
+          dias_alerta_vencimento: number;
+          minimos_por_tipo: Record<TipoSanguineo, number>;
+          atualizado_em: string;
+          atualizado_por: number | null;
+        };
+        Insert: {
+          id?: number;
+          volume_minimo_ml?: number;
+          volume_maximo_ml?: number;
+          prazo_validade_dias?: number;
+          dias_alerta_vencimento?: number;
+          minimos_por_tipo?: Record<TipoSanguineo, number>;
+          atualizado_em?: string;
+          atualizado_por?: number | null;
+        };
+        Update: {
+          id?: number;
+          volume_minimo_ml?: number;
+          volume_maximo_ml?: number;
+          prazo_validade_dias?: number;
+          dias_alerta_vencimento?: number;
+          minimos_por_tipo?: Record<TipoSanguineo, number>;
+          atualizado_em?: string;
+          atualizado_por?: number | null;
         };
         Relationships: [];
       };

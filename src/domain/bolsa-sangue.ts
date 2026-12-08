@@ -18,6 +18,7 @@ export interface BolsaSangueProps {
   motivoBaixa?: MotivoBaixa | null;
   baixadaEm?: string | null;
   baixadaPor?: number | null;
+  volumeMaximoPermitido?: number;
 }
 
 /** Valor demonstrativo do guia do projeto; deve ser validado pela equipe de Hemoterapia. */
@@ -43,10 +44,15 @@ export class BolsaSangue {
     if (!ehTipoSanguineoValido(props.tipo)) {
       throw new ErroDominio("TIPO_SANGUINEO_INVALIDO", "Tipo sanguíneo da bolsa inválido.");
     }
-    if (!Number.isInteger(props.volumeMl) || props.volumeMl <= 0 || props.volumeMl > 600) {
+    const limiteMaxVolume = props.volumeMaximoPermitido ?? 600;
+    if (
+      !Number.isInteger(props.volumeMl) ||
+      props.volumeMl <= 0 ||
+      props.volumeMl > limiteMaxVolume
+    ) {
       throw new ErroDominio(
         "VOLUME_INVALIDO",
-        "O volume da bolsa deve ser um número inteiro entre 1 e 600 mL.",
+        `O volume da bolsa deve ser um número inteiro entre 1 e ${String(limiteMaxVolume)} mL.`,
       );
     }
     if (!Number.isInteger(props.doadorId) || props.doadorId <= 0) {
@@ -130,9 +136,12 @@ export class BolsaSangue {
     return this.diasParaVencer(referencia) < 0;
   }
 
-  public estaProximaVencimento(referencia: Date = new Date()): boolean {
+  public estaProximaVencimento(
+    referencia: Date = new Date(),
+    diasAlerta = DIAS_ALERTA_VENCIMENTO,
+  ): boolean {
     const dias = this.diasParaVencer(referencia);
-    return this._status === "disponivel" && dias >= 0 && dias <= DIAS_ALERTA_VENCIMENTO;
+    return this._status === "disponivel" && dias >= 0 && dias <= diasAlerta;
   }
 
   public baixar(motivo: MotivoBaixa, funcionarioId: number, referencia: Date = new Date()): void {
@@ -162,7 +171,7 @@ export class BolsaSangue {
     this._baixadaPor = funcionarioId;
   }
 
-  public toDTO(referencia: Date = new Date()): BolsaDTO {
+  public toDTO(referencia: Date = new Date(), diasAlerta = DIAS_ALERTA_VENCIMENTO): BolsaDTO {
     return {
       id: this._id,
       tipo: this._tipo,
@@ -173,7 +182,7 @@ export class BolsaSangue {
       validade: this._validade,
       diasParaVencer: this.diasParaVencer(referencia),
       vencida: this.estaVencida(referencia),
-      proximaVencimento: this.estaProximaVencimento(referencia),
+      proximaVencimento: this.estaProximaVencimento(referencia, diasAlerta),
       motivoBaixa: this._motivoBaixa,
       baixadaEm: this._baixadaEm,
       baixadaPor: this._baixadaPor,

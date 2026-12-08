@@ -3,257 +3,1794 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Painel de Estoque e Coletas — Hemovida</title>
-    <script src="theme-init.js"></script>
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/components.css" />
+    <title>Painel Operacional — Hemovida</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/components.css" />
   </head>
   <body>
     <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
 
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
     <div class="app-shell">
-      <aside class="sidebar" aria-label="Navegação lateral">
-        <div>
-          <p class="sidebar-logo">Hemovida</p>
-          <p class="texto-suave" style="margin: 4px 0 0">Gestão Hemoterápica</p>
+      <aside id="sidebar" class="sidebar" aria-label="Navegação lateral">
+        <div class="sidebar-marca">
+          <button
+            type="button"
+            class="marca-bloco marca-bloco-btn"
+            data-nav-alvo="visao-geral"
+            aria-label="Ir para a visão geral do painel"
+            title="Ir para a visão geral"
+          >
+            <img
+              src="/img/logo-hemovida.svg"
+              alt=""
+              aria-hidden="true"
+              class="marca-logo-svg"
+              width="40"
+              height="40"
+            />
+            <span>
+              <span class="sidebar-logo">HEMOVIDA</span>
+              <span class="sidebar-sub">Banco de sangue</span>
+            </span>
+          </button>
         </div>
 
         <nav class="sidebar-nav" aria-label="Seções do painel">
-          <a class="nav-item ativo" href="#secao-estoque" aria-current="page"
-            >Visão geral / Estoque</a
-          >
-          <a class="nav-item" href="#secao-doadores">Doadores</a>
-          <a class="nav-item" href="#secao-bolsas">Coletas e Baixas</a>
-          <a class="nav-item" href="privacidade.html">Privacidade e LGPD</a>
+          <div id="nav-grupo-operacao" class="sidebar-grupo">
+            <p class="sidebar-grupo-rotulo">Operação</p>
+
+            <button type="button" class="nav-item" data-view="visao-geral">
+              <img
+                src="/img/icons/home.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Visão geral</span>
+            </button>
+
+            <button id="nav-item-doadores" type="button" class="nav-item" data-view="doadores">
+              <img
+                src="/img/icons/users.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Doadores</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="bolsas">
+              <img
+                src="/img/icons/bag.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Estoque de bolsas</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="saida">
+              <img
+                src="/img/icons/hospital.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Saída de bolsas</span>
+            </button>
+          </div>
+
+          <div id="nav-grupo-cadastros" class="sidebar-grupo">
+            <p class="sidebar-grupo-rotulo">Cadastros</p>
+
+            <button type="button" class="nav-item" data-view="cadastrar-doador">
+              <img
+                src="/img/icons/users.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Cadastrar doador</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="cadastrar-bolsa">
+              <img
+                src="/img/icons/bag.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Cadastrar bolsa</span>
+            </button>
+          </div>
+
+          <div id="nav-grupo-admin" class="sidebar-grupo" hidden>
+            <p class="sidebar-grupo-rotulo">Administração</p>
+
+            <button id="nav-item-auditoria" type="button" class="nav-item" data-view="auditoria">
+              <img
+                src="/img/icons/search.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Auditoria</span>
+            </button>
+
+            <button
+              id="nav-item-funcionarios"
+              type="button"
+              class="nav-item"
+              data-view="funcionarios"
+              hidden
+            >
+              <img
+                src="/img/icons/users.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Funcionários</span>
+            </button>
+
+            <button id="nav-item-limites" type="button" class="nav-item" data-view="limites" hidden>
+              <img
+                src="/img/icons/bag.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>Limites de estoque</span>
+            </button>
+          </div>
+
+          <hr class="sidebar-divisor" />
+
+          <a class="nav-item" href="/privacidade.html">
+            <img
+              src="/img/icons/lock.svg"
+              alt=""
+              aria-hidden="true"
+              class="icone-ui"
+              width="20"
+              height="20"
+            />
+            <span>Privacidade e LGPD</span>
+          </a>
         </nav>
 
         <div class="sidebar-unidade">
-          <strong style="font-size: 12px; display: block">UNIDADE CENTRAL</strong>
-          <span class="texto-suave">Hemocentro · Operação ativa</span>
+          <span class="sidebar-unidade-tag">Unidade central</span>
+          <span class="sidebar-unidade-nome">Operação integrada</span>
+          <span id="status-conexao" class="texto-suave">Conectando à API...</span>
         </div>
       </aside>
 
-      <div>
+      <div class="workspace-coluna">
         <header class="topbar">
-          <div>
-            <strong>Painel Operacional</strong>
-            <p id="usuario-logado" class="texto-suave" style="margin: 0">Carregando sessão...</p>
-          </div>
+          <div class="topbar-inner">
+            <div class="topbar-esquerda">
+              <button
+                id="btn-menu-mobile"
+                type="button"
+                class="btn btn-secundario btn-sm btn-menu-mobile"
+                aria-controls="sidebar"
+                aria-expanded="false"
+              >
+                Menu
+              </button>
+              <p class="breadcrumb" aria-label="Localização atual">
+                <span>Hemocentro</span>
+                <span aria-hidden="true">/</span>
+                <strong id="breadcrumb-atual">Visão geral</strong>
+              </p>
+            </div>
 
-          <div class="topbar-acoes">
-            <button id="btn-tema" type="button" class="btn btn-secundario" aria-pressed="false">
-              ☾ Tema escuro
-            </button>
-            <button id="btn-logout" type="button" class="btn btn-primario">Sair</button>
+            <div class="topbar-acoes">
+              <button
+                id="btn-atualizar-agora"
+                type="button"
+                class="btn btn-secundario btn-icone"
+                aria-label="Atualizar dados agora"
+                title="Atualizar dados agora"
+              >
+                <img
+                  src="/img/icons/refresh.svg"
+                  alt=""
+                  aria-hidden="true"
+                  class="icone-ui"
+                  width="20"
+                  height="20"
+                />
+              </button>
+
+              <div id="notificacoes-wrapper" class="notificacoes-wrapper">
+                <button
+                  id="btn-alertas"
+                  type="button"
+                  class="btn btn-secundario btn-icone"
+                  aria-label="Abrir notificações operacionais"
+                  aria-expanded="false"
+                  aria-controls="popover-alertas"
+                  aria-haspopup="true"
+                  title="Notificações operacionais"
+                >
+                  <img
+                    src="/img/icons/bell.svg"
+                    alt=""
+                    aria-hidden="true"
+                    class="icone-ui"
+                    width="20"
+                    height="20"
+                  />
+                  <span id="badge-alertas" class="badge-contador" hidden>0</span>
+                </button>
+
+                <div
+                  id="popover-alertas"
+                  class="popover-alertas"
+                  role="region"
+                  aria-labelledby="popover-alertas-titulo"
+                  hidden
+                >
+                  <div class="popover-alertas-topo">
+                    <div class="popover-alertas-titulo-grupo">
+                      <h2 id="popover-alertas-titulo" class="popover-alertas-titulo">
+                        Notificações
+                      </h2>
+                      <span id="popover-alertas-contador" class="badge-status badge-neutro">0</span>
+                    </div>
+                    <button
+                      id="btn-fechar-popover"
+                      type="button"
+                      class="btn btn-secundario btn-sm"
+                      aria-label="Fechar notificações"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                  <div id="popover-alertas-lista" class="lista-alertas"></div>
+                </div>
+              </div>
+
+              <button
+                id="btn-tema"
+                type="button"
+                class="btn btn-secundario btn-sm"
+                aria-pressed="false"
+              >
+                ☾ Tema escuro
+              </button>
+
+              <div class="usuario-chip" aria-live="polite">
+                <span id="usuario-nome" class="usuario-chip-nome">Carregando...</span>
+                <span id="usuario-perfil" class="usuario-chip-perfil">Verificando sessão</span>
+              </div>
+
+              <button id="btn-logout" type="button" class="btn btn-secundario btn-sm">Sair</button>
+            </div>
           </div>
         </header>
 
         <main id="conteudo-principal" class="conteudo-principal" tabindex="-1">
-          <!-- Região aria-live para anúncios de atualização sem roubar o foco -->
           <div id="status-global" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-          <div id="alerta-global" class="alerta" role="alert" hidden></div>
+          <div id="alerta-global" class="alerta" role="alert" tabindex="-1" hidden></div>
 
-          <!-- 1. Painel de Estoque (RF03) -->
-          <section id="secao-estoque" class="card" aria-labelledby="titulo-estoque">
-            <div class="secao-topo">
-              <h2 id="titulo-estoque">Painel de Estoque por Tipo Sanguíneo</h2>
-              <p id="ultima-atualizacao" class="texto-suave" aria-live="polite">
-                Atualizando estoque...
-              </p>
+          <!-- ======================================================
+               1 · VISÃO GERAL / DASHBOARD DE ESTOQUE (RF03)
+               ====================================================== -->
+          <section id="view-visao-geral" class="view-secao" aria-labelledby="titulo-saudacao">
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-saudacao" class="view-titulo">Painel de estoque.</h1>
+                <p id="subtitulo-saudacao" class="view-subtitulo">
+                  Uma visão do cuidado que acontece hoje.
+                </p>
+              </div>
+
+              <div class="view-acoes">
+                <button
+                  id="btn-atalho-saida"
+                  type="button"
+                  class="btn btn-secundario"
+                  data-nav-alvo="saida"
+                >
+                  Registrar saída
+                </button>
+                <button
+                  id="btn-atalho-bolsa"
+                  type="button"
+                  class="btn btn-primario"
+                  data-nav-alvo="cadastrar-bolsa"
+                >
+                  + Cadastrar bolsa
+                </button>
+              </div>
             </div>
-            <div id="grid-estoque" class="grid-estoque" aria-busy="true"></div>
+
+            <div class="grid-kpis" aria-label="Indicadores operacionais">
+              <article class="card-kpi">
+                <p class="kpi-rotulo">Bolsas disponíveis</p>
+                <p id="kpi-disponiveis" class="metrica-valor">—</p>
+                <p id="kpi-volume" class="kpi-detalhe">Aguardando leitura do estoque</p>
+              </article>
+
+              <article class="card-kpi">
+                <p class="kpi-rotulo">Coletas hoje</p>
+                <p id="kpi-coletas-hoje" class="metrica-valor">—</p>
+                <p id="kpi-coletas-detalhe" class="kpi-detalhe sucesso">
+                  Registradas na data atual
+                </p>
+              </article>
+
+              <article class="card-kpi">
+                <p class="kpi-rotulo">Atenção à validade</p>
+                <p id="kpi-vencimento" class="metrica-valor">—</p>
+                <p id="kpi-vencimento-detalhe" class="kpi-detalhe aviso">
+                  Próximas ou vencidas pendentes
+                </p>
+              </article>
+
+              <article class="card-kpi">
+                <p class="kpi-rotulo">Baixas registradas</p>
+                <p id="kpi-baixas" class="metrica-valor">—</p>
+                <p id="kpi-baixas-detalhe" class="kpi-detalhe info">
+                  Cirurgias e descartes técnicos
+                </p>
+              </article>
+            </div>
+
+            <section class="card-painel" aria-labelledby="titulo-estoque-tipagem">
+              <div class="card-painel-topo">
+                <div>
+                  <h2 id="titulo-estoque-tipagem" class="card-painel-titulo">
+                    Estoque por tipagem
+                  </h2>
+                  <p class="texto-suave">
+                    Somente bolsas válidas disponíveis &middot; Clique em um tipo para filtrar no
+                    estoque
+                  </p>
+                </div>
+                <p id="ultima-atualizacao" class="texto-suave" aria-live="polite">
+                  Atualizando estoque...
+                </p>
+              </div>
+
+              <div
+                id="grid-estoque"
+                class="grid-tipagens"
+                aria-live="polite"
+                aria-busy="true"
+              ></div>
+
+              <p id="nota-referencia-limites" class="texto-suave nota-rodape-card">
+                Referência operacional configurável por tipagem. Status de estoque não substitui
+                testes de compatibilidade.
+              </p>
+            </section>
+
+            <section class="card-painel" aria-labelledby="titulo-movimentacoes">
+              <div class="card-painel-topo">
+                <h2 id="titulo-movimentacoes" class="card-painel-titulo">Últimas movimentações</h2>
+                <span class="texto-suave">Rastreabilidade de entradas e baixas</span>
+              </div>
+              <div class="tabela-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Bolsa</th>
+                      <th scope="col">Movimentação</th>
+                      <th scope="col">Tipagem</th>
+                      <th scope="col">Volume</th>
+                      <th scope="col">Validade</th>
+                      <th scope="col">Referência / Motivo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabela-movimentacoes"></tbody>
+                </table>
+              </div>
+            </section>
           </section>
 
-          <!-- 2. Cadastro de Doador (RF01 + Consentimento LGPD) -->
-          <section id="secao-doadores" class="card" aria-labelledby="titulo-doadores">
-            <h2 id="titulo-doadores">Cadastro de Doador Voluntário</h2>
-            <p>Todos os campos marcados com <strong>(obrigatório)</strong> são necessários.</p>
-
-            <form id="form-doador" novalidate>
-              <div class="grid-form">
-                <div class="campo">
-                  <label for="doador-nome">Nome completo <span>(obrigatório)</span></label>
-                  <input
-                    id="doador-nome"
-                    name="nome"
-                    type="text"
-                    required
-                    aria-describedby="erro-doador-nome"
-                  />
-                  <span id="erro-doador-nome" class="msg-erro"></span>
-                </div>
-
-                <div class="campo">
-                  <label for="doador-cpf">CPF <span>(obrigatório)</span></label>
-                  <input
-                    id="doador-cpf"
-                    name="cpf"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="000.000.000-00"
-                    required
-                    aria-describedby="erro-doador-cpf"
-                  />
-                  <span id="erro-doador-cpf" class="msg-erro"></span>
-                </div>
-
-                <div class="campo">
-                  <label for="doador-tipo">Tipo sanguíneo <span>(obrigatório)</span></label>
-                  <select
-                    id="doador-tipo"
-                    name="tipoSanguineo"
-                    required
-                    aria-describedby="erro-doador-tipo"
-                  >
-                    <option value="">Selecione...</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                  <span id="erro-doador-tipo" class="msg-erro"></span>
-                </div>
-
-                <div class="campo">
-                  <label for="doador-contato"
-                    >Contato (telefone ou e-mail) <span>(obrigatório)</span></label
-                  >
-                  <input
-                    id="doador-contato"
-                    name="contato"
-                    type="text"
-                    required
-                    aria-describedby="erro-doador-contato"
-                  />
-                  <span id="erro-doador-contato" class="msg-erro"></span>
-                </div>
+          <!-- ======================================================
+               2 · DOADORES (CONSULTA + BUSCA + FILTROS + LGPD ART. 18)
+               ====================================================== -->
+          <section id="view-doadores" class="view-secao" aria-labelledby="titulo-doadores" hidden>
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-doadores" class="view-titulo">Doadores cadastrados</h1>
+                <p class="view-subtitulo">
+                  Consulte doadores voluntários com CPF mascarado e gerencie direitos do titular
+                  (LGPD).
+                </p>
               </div>
-
-              <div class="campo campo-checkbox">
-                <input
-                  id="doador-consentimento"
-                  name="consentimentoLgpd"
-                  type="checkbox"
-                  required
-                  aria-describedby="erro-doador-consentimento texto-lgpd"
-                />
-                <label for="doador-consentimento">
-                  <strong>(obrigatório)</strong> Autorizo o tratamento dos meus dados pessoais e do
-                  meu tipo sanguíneo (dado sensível de saúde, LGPD Art. 11) exclusivamente para
-                  gestão de doações de sangue, conforme a
-                  <a href="/privacidade.html" target="_blank" rel="noopener"
-                    >Política de Privacidade</a
-                  >
-                  (versão 1.0.0).
-                </label>
+              <div class="view-acoes">
+                <button type="button" class="btn btn-secundario" data-nav-alvo="visao-geral">
+                  &larr; Voltar à visão geral
+                </button>
+                <button
+                  id="btn-atalho-novo-doador"
+                  type="button"
+                  class="btn btn-primario"
+                  data-nav-alvo="cadastrar-doador"
+                >
+                  + Cadastrar doador
+                </button>
               </div>
-              <p id="texto-lgpd" class="texto-suave">
-                Sem este consentimento expresso, o cadastro não poderá ser concluído.
+            </div>
+
+            <div id="aviso-rbac-doadores" class="callout callout-aviso" hidden>
+              <p class="callout-titulo">Acesso restrito ao perfil</p>
+              <p class="callout-texto">
+                Seu perfil não possui permissão para listar ou cadastrar dados pessoais de doadores
+                (princípio de minimização da LGPD).
               </p>
-              <span id="erro-doador-consentimento" class="msg-erro"></span>
+            </div>
 
-              <button type="submit" class="btn btn-primario">Cadastrar doador</button>
-            </form>
+            <div id="conteudo-doadores" class="view-conteudo">
+              <section class="card-painel" aria-labelledby="titulo-lista-doadores">
+                <div class="card-painel-topo">
+                  <div>
+                    <h2 id="titulo-lista-doadores" class="card-painel-titulo">
+                      Base de doadores (CPF mascarado)
+                    </h2>
+                    <p id="contagem-doadores" class="texto-suave">Carregando...</p>
+                  </div>
+                </div>
 
-            <h3>Doadores cadastrados (CPF mascarado)</h3>
-            <div class="tabela-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Nome</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">CPF</th>
-                    <th scope="col">Contato</th>
-                  </tr>
-                </thead>
-                <tbody id="lista-doadores"></tbody>
-              </table>
+                <div class="barra-busca-interna">
+                  <div class="busca-box">
+                    <img
+                      src="/img/icons/search.svg"
+                      alt=""
+                      aria-hidden="true"
+                      class="icone-ui"
+                      width="20"
+                      height="20"
+                    />
+                    <label for="busca-doadores" class="sr-only"
+                      >Buscar doador por nome, CPF ou contato</label
+                    >
+                    <input
+                      id="busca-doadores"
+                      type="search"
+                      placeholder="Buscar por nome, CPF mascarado ou contato..."
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <label for="filtro-doadores-tipo" class="sr-only"
+                    >Filtrar doadores por tipo sanguíneo</label
+                  >
+                  <select id="filtro-doadores-tipo">
+                    <option value="">Todos os tipos</option>
+                    <option value="A+">Tipo A+</option>
+                    <option value="A-">Tipo A-</option>
+                    <option value="B+">Tipo B+</option>
+                    <option value="B-">Tipo B-</option>
+                    <option value="AB+">Tipo AB+</option>
+                    <option value="AB-">Tipo AB-</option>
+                    <option value="O+">Tipo O+</option>
+                    <option value="O-">Tipo O-</option>
+                  </select>
+
+                  <button
+                    id="btn-limpar-filtro-doadores"
+                    type="button"
+                    class="btn btn-secundario btn-sm"
+                  >
+                    Limpar filtros
+                  </button>
+                </div>
+
+                <div class="tabela-wrapper">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Nome</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">CPF</th>
+                        <th scope="col">Contato</th>
+                        <th scope="col">Termo LGPD</th>
+                        <th scope="col" class="col-acoes">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="lista-doadores"></tbody>
+                  </table>
+                </div>
+
+                <nav
+                  id="paginacao-doadores"
+                  class="paginacao-tabela"
+                  aria-label="Paginação de doadores"
+                  hidden
+                ></nav>
+              </section>
             </div>
           </section>
 
-          <!-- 3. Registro de Coleta (RF02) e Baixa de Bolsas (RF04) -->
-          <section id="secao-bolsas" class="card" aria-labelledby="titulo-bolsas">
-            <h2 id="titulo-bolsas">Registro de Coleta e Controle de Bolsas</h2>
+          <!-- ======================================================
+               3 · ESTOQUE DE BOLSAS (CONSULTA + BUSCA + FILTROS)
+               ====================================================== -->
+          <section id="view-bolsas" class="view-secao" aria-labelledby="titulo-bolsas" hidden>
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-bolsas" class="view-titulo">Estoque de bolsas</h1>
+                <p class="view-subtitulo">
+                  Acompanhe todas as bolsas registradas, situação de validade e agrupamento por tipo
+                  sanguíneo.
+                </p>
+              </div>
+              <div class="view-acoes">
+                <button type="button" class="btn btn-secundario" data-nav-alvo="visao-geral">
+                  &larr; Voltar à visão geral
+                </button>
+                <button
+                  id="btn-atalho-nova-bolsa"
+                  type="button"
+                  class="btn btn-primario"
+                  data-nav-alvo="cadastrar-bolsa"
+                >
+                  + Cadastrar bolsa
+                </button>
+              </div>
+            </div>
 
-            <form id="form-bolsa" novalidate>
-              <div class="grid-form">
-                <div class="campo">
-                  <label for="bolsa-doador">ID do Doador <span>(obrigatório)</span></label>
-                  <input
-                    id="bolsa-doador"
-                    name="doadorId"
-                    type="number"
-                    min="1"
-                    required
-                    aria-describedby="erro-bolsa-doador"
-                  />
-                  <span id="erro-bolsa-doador" class="msg-erro"></span>
-                </div>
-
-                <div class="campo">
-                  <label for="bolsa-tipo">Tipo sanguíneo <span>(obrigatório)</span></label>
-                  <select id="bolsa-tipo" name="tipo" required>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                </div>
-
-                <div class="campo">
-                  <label for="bolsa-volume">Volume (mL) <span>(obrigatório)</span></label>
-                  <input
-                    id="bolsa-volume"
-                    name="volumeMl"
-                    type="number"
-                    min="50"
-                    max="600"
-                    value="450"
-                    required
-                    aria-describedby="erro-bolsa-volume"
-                  />
-                  <span id="erro-bolsa-volume" class="msg-erro"></span>
+            <section class="card-painel" aria-labelledby="titulo-lista-bolsas">
+              <div class="card-painel-topo">
+                <div>
+                  <h2 id="titulo-lista-bolsas" class="card-painel-titulo">Bolsas em estoque</h2>
+                  <p id="contagem-bolsas" class="texto-suave">Carregando...</p>
                 </div>
               </div>
 
-              <button type="submit" class="btn btn-primario">Registrar coleta</button>
-            </form>
+              <div class="barra-busca-interna">
+                <div class="busca-box">
+                  <img
+                    src="/img/icons/search.svg"
+                    alt=""
+                    aria-hidden="true"
+                    class="icone-ui"
+                    width="20"
+                    height="20"
+                  />
+                  <label for="busca-bolsas" class="sr-only"
+                    >Buscar bolsa por código, tipo, doador ou status</label
+                  >
+                  <input
+                    id="busca-bolsas"
+                    type="search"
+                    placeholder="Buscar por código (HV-0001), tipo, ID do doador ou status..."
+                    autocomplete="off"
+                  />
+                </div>
 
-            <h3>Bolsas registradas</h3>
-            <div class="tabela-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Volume</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Validade</th>
-                    <th scope="col">Ação / Motivo</th>
-                  </tr>
-                </thead>
-                <tbody id="lista-bolsas"></tbody>
-              </table>
+                <button
+                  id="btn-limpar-filtro-bolsas"
+                  type="button"
+                  class="btn btn-secundario btn-sm"
+                >
+                  Limpar filtros
+                </button>
+              </div>
+
+              <div
+                id="filtros-bolsas-status"
+                class="barra-filtros"
+                role="group"
+                aria-label="Filtrar bolsas por situação"
+              >
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="todas"
+                  aria-pressed="true"
+                >
+                  Todas
+                </button>
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="disponivel"
+                  aria-pressed="false"
+                >
+                  Disponíveis
+                </button>
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="proxima"
+                  aria-pressed="false"
+                >
+                  Próx. vencimento
+                </button>
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="vencida"
+                  aria-pressed="false"
+                >
+                  Vencidas pendentes
+                </button>
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="utilizada"
+                  aria-pressed="false"
+                >
+                  Utilizadas
+                </button>
+                <button
+                  type="button"
+                  class="filtro-pill"
+                  data-filtro-status="descartada"
+                  aria-pressed="false"
+                >
+                  Descartadas
+                </button>
+              </div>
+
+              <div
+                id="filtros-bolsas-tipo"
+                class="barra-filtros"
+                role="group"
+                aria-label="Filtrar bolsas por tipo sanguíneo"
+              ></div>
+
+              <div class="tabela-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Volume</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Coleta</th>
+                      <th scope="col">Validade</th>
+                      <th scope="col" class="col-acoes">Motivo / Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lista-bolsas"></tbody>
+                </table>
+              </div>
+
+              <nav
+                id="paginacao-bolsas"
+                class="paginacao-tabela"
+                aria-label="Paginação do estoque de bolsas"
+                hidden
+              ></nav>
+            </section>
+          </section>
+
+          <!-- ======================================================
+               4 · SAÍDA E BAIXA DE BOLSAS (RF04)
+               ====================================================== -->
+          <section id="view-saida" class="view-secao" aria-labelledby="titulo-saida" hidden>
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-saida" class="view-titulo">Saída e baixa de bolsas</h1>
+                <p class="view-subtitulo">
+                  Selecione bolsas disponíveis e confirme o motivo antes de efetivar a baixa.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secundario" data-nav-alvo="visao-geral">
+                &larr; Voltar à visão geral
+              </button>
+            </div>
+
+            <div id="aviso-rbac-saida" class="callout callout-aviso" hidden>
+              <p class="callout-titulo">Permissão insuficiente para efetivar baixas (403)</p>
+              <p class="callout-texto">
+                Apenas perfis <strong>admin</strong> e <strong>estoquista</strong> podem registrar
+                baixas por cirurgia ou descarte técnico. O servidor bloqueia tentativas de outros
+                perfis com HTTP 403.
+              </p>
+            </div>
+
+            <div class="workspace-split">
+              <div class="workspace-lateral">
+                <section class="card-painel" aria-labelledby="titulo-motivo-baixa">
+                  <h2 id="titulo-motivo-baixa" class="card-painel-titulo">
+                    01 · Motivo e filtro da baixa
+                  </h2>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="saida-motivo"
+                        >Motivo da baixa <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <select id="saida-motivo" name="motivo">
+                        <option value="cirurgia">Cirurgia — uso hospitalar (utilizada)</option>
+                        <option value="descarte_vencimento">
+                          Descarte técnico por vencimento (descartada)
+                        </option>
+                        <option value="descarte_inaptidao">
+                          Descarte técnico por inaptidão (descartada)
+                        </option>
+                      </select>
+                    </div>
+
+                    <div class="campo">
+                      <label for="saida-filtro-tipo">Filtrar por tipagem</label>
+                      <select id="saida-filtro-tipo" name="filtroTipo">
+                        <option value="">Todas as tipagens</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                      </select>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card-painel" aria-labelledby="titulo-selecionar-bolsas">
+                  <div class="card-painel-topo">
+                    <h2 id="titulo-selecionar-bolsas" class="card-painel-titulo">
+                      02 · Selecione as bolsas disponíveis
+                    </h2>
+                    <span id="saida-selecionadas-badge" class="badge-status badge-neutro">
+                      0 selecionadas
+                    </span>
+                  </div>
+
+                  <div class="tabela-wrapper">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Sel.</th>
+                          <th scope="col">Bolsa</th>
+                          <th scope="col">Tipagem</th>
+                          <th scope="col">Volume</th>
+                          <th scope="col">Validade</th>
+                          <th scope="col">Situação</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tabela-saida-bolsas"></tbody>
+                    </table>
+                  </div>
+
+                  <nav
+                    id="paginacao-saida"
+                    class="paginacao-tabela"
+                    aria-label="Paginação de bolsas disponíveis para saída"
+                    hidden
+                  ></nav>
+                </section>
+              </div>
+
+              <aside class="workspace-lateral" aria-label="Resumo da saída">
+                <div class="card-painel">
+                  <h2 class="card-painel-titulo">Resumo da baixa</h2>
+                  <p id="resumo-saida-qtd" class="resumo-numero">0 bolsas</p>
+                  <p id="resumo-saida-volume" class="texto-suave">0 mL no total</p>
+
+                  <dl class="resumo-lista">
+                    <div class="resumo-item">
+                      <dt>Motivo selecionado</dt>
+                      <dd id="resumo-saida-motivo">Cirurgia (utilizada)</dd>
+                    </div>
+                    <div class="resumo-item">
+                      <dt>Tipagens</dt>
+                      <dd id="resumo-saida-tipos">—</dd>
+                    </div>
+                    <div class="resumo-item">
+                      <dt>Responsável</dt>
+                      <dd id="resumo-saida-responsavel">—</dd>
+                    </div>
+                  </dl>
+
+                  <div class="campo-checkbox-box">
+                    <div class="campo campo-checkbox">
+                      <input id="saida-conferencia" type="checkbox" />
+                      <label for="saida-conferencia">
+                        Conferi a identificação das bolsas, a validade e o motivo da baixa.
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-rodape">
+                    <button
+                      id="btn-confirmar-saida"
+                      type="button"
+                      class="btn btn-primario btn-bloco"
+                      disabled
+                    >
+                      Confirmar baixa
+                    </button>
+                  </div>
+                  <p class="campo-ajuda">
+                    A baixa é atômica no servidor e registrada na tabela de auditoria.
+                  </p>
+                </div>
+
+                <div class="callout callout-aviso">
+                  <p class="callout-titulo">Conferência obrigatória</p>
+                  <p class="callout-texto">
+                    Bolsas vencidas são bloqueadas para cirurgia pela classe
+                    <code>BolsaSangue</code> e devem receber baixa por descarte de vencimento.
+                  </p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               5 · CADASTRAR DOADOR (MENU DEDICADO — RF01 + LGPD)
+               ====================================================== -->
+          <section
+            id="view-cadastrar-doador"
+            class="view-secao"
+            aria-labelledby="titulo-cadastrar-doador"
+            hidden
+          >
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-cadastrar-doador" class="view-titulo">Cadastrar doador</h1>
+                <p class="view-subtitulo">
+                  Comece uma nova história de cuidado. Registre os dados com consentimento expresso
+                  LGPD.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secundario" data-nav-alvo="doadores">
+                &larr; Ver lista de doadores
+              </button>
+            </div>
+
+            <div class="workspace-split">
+              <section class="card-painel" aria-labelledby="titulo-form-doador">
+                <div class="card-painel-topo">
+                  <h2 id="titulo-form-doador" class="card-painel-titulo">Informações do doador</h2>
+                  <span class="texto-suave">Campos com (obrigatório) são necessários</span>
+                </div>
+
+                <form id="form-doador" class="form-empilhado" novalidate>
+                  <p class="form-secao-titulo">01 · Dados pessoais</p>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="doador-nome"
+                        >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="doador-nome"
+                        name="nome"
+                        type="text"
+                        placeholder="Nome conforme documento"
+                        required
+                        minlength="3"
+                        maxlength="120"
+                        aria-describedby="erro-doador-nome"
+                      />
+                      <span id="erro-doador-nome" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="doador-cpf"
+                        >CPF <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="doador-cpf"
+                        name="cpf"
+                        type="text"
+                        inputmode="numeric"
+                        placeholder="000.000.000-00"
+                        maxlength="14"
+                        required
+                        aria-describedby="erro-doador-cpf"
+                      />
+                      <span id="erro-doador-cpf" class="msg-erro" role="alert"></span>
+                    </div>
+                  </div>
+
+                  <p class="form-secao-titulo">02 · Tipagem e contato</p>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="doador-tipo"
+                        >Tipo sanguíneo <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <select
+                        id="doador-tipo"
+                        name="tipoSanguineo"
+                        required
+                        aria-describedby="erro-doador-tipo"
+                      >
+                        <option value="">Selecione a tipagem...</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                      </select>
+                      <span id="erro-doador-tipo" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="doador-contato"
+                        >Contato (telefone ou e-mail)
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="doador-contato"
+                        name="contato"
+                        type="text"
+                        placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+                        required
+                        minlength="5"
+                        maxlength="120"
+                        aria-describedby="erro-doador-contato"
+                      />
+                      <span id="erro-doador-contato" class="msg-erro" role="alert"></span>
+                    </div>
+                  </div>
+
+                  <p class="form-secao-titulo">03 · Consentimento LGPD (Art. 11)</p>
+                  <div class="campo-checkbox-box">
+                    <div class="campo campo-checkbox">
+                      <input
+                        id="doador-consentimento"
+                        name="consentimentoLgpd"
+                        type="checkbox"
+                        required
+                        aria-describedby="erro-doador-consentimento texto-lgpd"
+                      />
+                      <label for="doador-consentimento">
+                        <strong>(obrigatório)</strong> Autorizo o tratamento dos meus dados pessoais
+                        e do meu tipo sanguíneo (dado sensível de saúde, LGPD Art. 11)
+                        exclusivamente para gestão de doações de sangue, conforme a
+                        <a href="/privacidade.html" target="_blank" rel="noopener noreferrer"
+                          >Política de Privacidade</a
+                        >
+                        (versão 1.0.0).
+                      </label>
+                    </div>
+                    <p id="texto-lgpd" class="campo-ajuda">
+                      Sem este consentimento expresso, o cadastro é recusado no navegador e no
+                      servidor.
+                    </p>
+                    <span id="erro-doador-consentimento" class="msg-erro" role="alert"></span>
+                  </div>
+
+                  <div class="form-rodape">
+                    <button type="reset" class="btn btn-secundario">Limpar</button>
+                    <button id="btn-salvar-doador" type="submit" class="btn btn-primario">
+                      Salvar doador
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <aside class="workspace-lateral" aria-label="Orientações do cadastro">
+                <div class="card-painel">
+                  <h2 class="card-painel-titulo">Do cadastro ao cuidado</h2>
+                  <ol class="passos-lista">
+                    <li class="passo-item">
+                      <span class="passo-num ativo">01</span>
+                      <div>
+                        <strong>Cadastro com consentimento</strong>
+                        <span>Identificação, tipagem e aceite LGPD versionado.</span>
+                      </div>
+                    </li>
+                    <li class="passo-item">
+                      <span class="passo-num">02</span>
+                      <div>
+                        <strong>Triagem clínica</strong>
+                        <span>Avaliação de aptidão por equipe habilitada.</span>
+                      </div>
+                    </li>
+                    <li class="passo-item">
+                      <span class="passo-num">03</span>
+                      <div>
+                        <strong>Coleta e rastreabilidade</strong>
+                        <span>Vínculo da bolsa de sangue ao doador.</span>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+
+                <div class="callout callout-info">
+                  <p class="callout-titulo">Cadastro não indica aptidão</p>
+                  <p class="callout-texto">
+                    A elegibilidade para doar deve ser avaliada na triagem clínica, conforme os
+                    protocolos do hemocentro.
+                  </p>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               6 · CADASTRAR BOLSA (MENU DEDICADO — RF02)
+               ====================================================== -->
+          <section
+            id="view-cadastrar-bolsa"
+            class="view-secao"
+            aria-labelledby="titulo-cadastrar-bolsa"
+            hidden
+          >
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-cadastrar-bolsa" class="view-titulo">Cadastrar bolsa de sangue</h1>
+                <p class="view-subtitulo">
+                  Vincule a coleta ao doador mantendo a rastreabilidade completa desde a origem.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secundario" data-nav-alvo="bolsas">
+                &larr; Ver estoque de bolsas
+              </button>
+            </div>
+
+            <div id="bloco-form-bolsa" class="workspace-split">
+              <section class="card-painel" aria-labelledby="titulo-form-bolsa">
+                <div class="card-painel-topo">
+                  <h2 id="titulo-form-bolsa" class="card-painel-titulo">Informações da coleta</h2>
+                  <span id="rotulo-prazo-padrao" class="texto-suave"
+                    >Validade padrão: +35 dias da coleta</span
+                  >
+                </div>
+
+                <form id="form-bolsa" class="form-empilhado" novalidate>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="bolsa-doador-select"
+                        >Doador vinculado
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <select
+                        id="bolsa-doador-select"
+                        name="doadorId"
+                        required
+                        aria-describedby="erro-bolsa-doador"
+                      >
+                        <option value="">Selecione um doador cadastrado...</option>
+                      </select>
+                      <span id="erro-bolsa-doador" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="bolsa-tipo">Tipagem do doador</label>
+                      <input
+                        id="bolsa-tipo"
+                        name="tipo"
+                        type="text"
+                        readonly
+                        placeholder="Preenchido ao selecionar doador"
+                      />
+                    </div>
+
+                    <div class="campo">
+                      <label for="bolsa-volume"
+                        >Volume (mL) <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="bolsa-volume"
+                        name="volumeMl"
+                        type="number"
+                        min="50"
+                        max="600"
+                        step="10"
+                        value="450"
+                        required
+                        aria-describedby="erro-bolsa-volume"
+                      />
+                      <span id="erro-bolsa-volume" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="bolsa-data-coleta">Data da coleta</label>
+                      <input
+                        id="bolsa-data-coleta"
+                        name="dataColeta"
+                        type="date"
+                        aria-describedby="erro-bolsa-data"
+                      />
+                      <span id="erro-bolsa-data" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="bolsa-validade">Validade prevista</label>
+                      <input
+                        id="bolsa-validade"
+                        name="validade"
+                        type="date"
+                        aria-describedby="erro-bolsa-validade"
+                      />
+                      <span id="erro-bolsa-validade" class="msg-erro" role="alert"></span>
+                    </div>
+                  </div>
+
+                  <div class="callout callout-aviso">
+                    <p class="callout-titulo">Conferência de rastreabilidade</p>
+                    <p class="callout-texto">
+                      O servidor valida automaticamente se o tipo sanguíneo corresponde ao cadastro
+                      do doador, se há consentimento LGPD ativo e se o volume respeita os limites
+                      configurados.
+                    </p>
+                  </div>
+
+                  <div class="form-rodape">
+                    <button type="reset" class="btn btn-secundario">Limpar</button>
+                    <button id="btn-registrar-bolsa" type="submit" class="btn btn-primario">
+                      Registrar coleta
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <aside class="workspace-lateral" aria-label="Resumo da coleta">
+                <div class="card-painel">
+                  <h2 class="card-painel-titulo">Resumo do registro</h2>
+                  <span class="badge-status badge-disponivel">Entrada em estoque</span>
+                  <dl class="resumo-lista">
+                    <div class="resumo-item">
+                      <dt>Doador selecionado</dt>
+                      <dd id="resumo-bolsa-doador">Nenhum selecionado</dd>
+                    </div>
+                    <div class="resumo-item">
+                      <dt>Tipagem e volume</dt>
+                      <dd id="resumo-bolsa-detalhe">— · 450 mL</dd>
+                    </div>
+                    <div class="resumo-item">
+                      <dt>Coleta / Validade</dt>
+                      <dd id="resumo-bolsa-datas">Automático (+35 dias)</dd>
+                    </div>
+                    <div class="resumo-item">
+                      <dt>Responsável</dt>
+                      <dd id="resumo-bolsa-responsavel">—</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div class="card-painel">
+                  <h3 class="card-painel-titulo">Antes de registrar</h3>
+                  <ul class="lista-bullets">
+                    <li>Confira o identificador e o nome do doador vinculado.</li>
+                    <li id="item-limite-volume-bolsa">Valide o volume coletado (50 a 600 mL).</li>
+                    <li>Confirme a data de validade da bolsa.</li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ======================================================
+               7 · AUDITORIA DE OPERAÇÕES (ADMIN E GESTOR)
+               ====================================================== -->
+          <section id="view-auditoria" class="view-secao" aria-labelledby="titulo-auditoria" hidden>
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-auditoria" class="view-titulo">Auditoria de operações</h1>
+                <p class="view-subtitulo">
+                  Trilha completa de prestação de contas (LGPD Art. 46) sem exposição de dados
+                  sensíveis.
+                </p>
+              </div>
+              <button id="btn-atualizar-auditoria" type="button" class="btn btn-secundario">
+                Atualizar logs
+              </button>
+            </div>
+
+            <section class="card-painel" aria-labelledby="titulo-tabela-auditoria">
+              <div class="card-painel-topo">
+                <div>
+                  <h2 id="titulo-tabela-auditoria" class="card-painel-titulo">
+                    Registros de auditoria
+                  </h2>
+                  <p id="contagem-auditoria" class="texto-suave">Carregando...</p>
+                </div>
+              </div>
+
+              <div class="barra-busca-interna">
+                <div class="busca-box">
+                  <img
+                    src="/img/icons/search.svg"
+                    alt=""
+                    aria-hidden="true"
+                    class="icone-ui"
+                    width="20"
+                    height="20"
+                  />
+                  <label for="busca-auditoria" class="sr-only"
+                    >Buscar auditoria por funcionário, ação ou entidade</label
+                  >
+                  <input
+                    id="busca-auditoria"
+                    type="search"
+                    placeholder="Buscar por funcionário, ação, perfil ou ID..."
+                    autocomplete="off"
+                  />
+                </div>
+
+                <label for="filtro-auditoria-entidade" class="sr-only"
+                  >Filtrar auditoria por entidade</label
+                >
+                <select id="filtro-auditoria-entidade">
+                  <option value="">Todas as entidades</option>
+                  <option value="doadores">Doadores</option>
+                  <option value="bolsas_sangue">Bolsas de sangue</option>
+                  <option value="funcionarios">Funcionários</option>
+                  <option value="configuracoes_estoque">Limites de estoque</option>
+                </select>
+
+                <button
+                  id="btn-limpar-filtro-auditoria"
+                  type="button"
+                  class="btn btn-secundario btn-sm"
+                >
+                  Limpar filtros
+                </button>
+              </div>
+
+              <div class="tabela-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Data / Hora</th>
+                      <th scope="col">Funcionário</th>
+                      <th scope="col">Perfil</th>
+                      <th scope="col">Ação</th>
+                      <th scope="col">Entidade</th>
+                      <th scope="col">Registro</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lista-auditoria"></tbody>
+                </table>
+              </div>
+
+              <nav
+                id="paginacao-auditoria"
+                class="paginacao-tabela"
+                aria-label="Paginação de registros de auditoria"
+                hidden
+              ></nav>
+            </section>
+          </section>
+
+          <!-- ======================================================
+               8 · FUNCIONÁRIOS (EXCLUSIVO ADMIN)
+               ====================================================== -->
+          <section
+            id="view-funcionarios"
+            class="view-secao"
+            aria-labelledby="titulo-funcionarios"
+            hidden
+          >
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-funcionarios" class="view-titulo">Gestão de funcionários</h1>
+                <p class="view-subtitulo">
+                  Cadastre operadores e auditores com perfis de acesso controlados (RBAC).
+                </p>
+              </div>
+              <button type="button" class="btn btn-secundario" data-nav-alvo="visao-geral">
+                &larr; Voltar à visão geral
+              </button>
+            </div>
+
+            <div class="workspace-split">
+              <section class="card-painel" aria-labelledby="titulo-form-funcionario">
+                <div class="card-painel-topo">
+                  <h2 id="titulo-form-funcionario" class="card-painel-titulo">
+                    Cadastrar novo funcionário
+                  </h2>
+                  <span class="texto-suave"
+                    >Cria conta no Supabase Auth e vínculo no hemocentro</span
+                  >
+                </div>
+
+                <form id="form-funcionario" class="form-empilhado" novalidate>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="func-nome"
+                        >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="func-nome"
+                        name="nome"
+                        type="text"
+                        placeholder="Nome completo do colaborador"
+                        required
+                        minlength="3"
+                        maxlength="120"
+                        aria-describedby="erro-func-nome"
+                      />
+                      <span id="erro-func-nome" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="func-cpf"
+                        >CPF <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="func-cpf"
+                        name="cpf"
+                        type="text"
+                        inputmode="numeric"
+                        placeholder="000.000.000-00"
+                        maxlength="14"
+                        required
+                        aria-describedby="erro-func-cpf"
+                      />
+                      <span id="erro-func-cpf" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="func-email"
+                        >E-mail institucional (login)
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="func-email"
+                        name="email"
+                        type="email"
+                        placeholder="colaborador@hemovida.org"
+                        required
+                        aria-describedby="erro-func-email"
+                      />
+                      <span id="erro-func-email" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="func-senha"
+                        >Senha inicial (mín. 8 caracteres)
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="func-senha"
+                        name="senha"
+                        type="password"
+                        minlength="8"
+                        maxlength="128"
+                        placeholder="Mínimo 8 caracteres"
+                        required
+                        aria-describedby="erro-func-senha"
+                      />
+                      <span id="erro-func-senha" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="func-contato"
+                        >Telefone de contato
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <input
+                        id="func-contato"
+                        name="contato"
+                        type="tel"
+                        inputmode="tel"
+                        placeholder="(11) 9 9999-0000"
+                        required
+                        minlength="10"
+                        maxlength="16"
+                        aria-describedby="erro-func-contato"
+                      />
+                      <span id="erro-func-contato" class="msg-erro" role="alert"></span>
+                    </div>
+
+                    <div class="campo">
+                      <label for="func-perfil"
+                        >Perfil de acesso
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
+                      >
+                      <select
+                        id="func-perfil"
+                        name="perfil"
+                        required
+                        aria-describedby="erro-func-perfil"
+                      >
+                        <option value="">Selecione o perfil...</option>
+                        <option value="admin">Administrador (acesso total)</option>
+                        <option value="coletor">Coletor (doadores e coletas)</option>
+                        <option value="estoquista">Estoquista (estoque e baixas)</option>
+                        <option value="gestor">Gestor (somente auditoria)</option>
+                      </select>
+                      <span id="erro-func-perfil" class="msg-erro" role="alert"></span>
+                    </div>
+                  </div>
+
+                  <div class="form-rodape">
+                    <button type="reset" class="btn btn-secundario">Limpar</button>
+                    <button id="btn-salvar-funcionario" type="submit" class="btn btn-primario">
+                      Cadastrar funcionário
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <aside class="workspace-lateral" aria-label="Perfis do sistema">
+                <div class="card-painel">
+                  <h2 class="card-painel-titulo">Perfis e permissões</h2>
+                  <ul class="lista-bullets">
+                    <li>
+                      <strong>Admin:</strong> operação completa, LGPD, funcionários, limites e
+                      auditoria.
+                    </li>
+                    <li>
+                      <strong>Coletor:</strong> cadastra/lista doadores e registra novas bolsas.
+                    </li>
+                    <li>
+                      <strong>Estoquista:</strong> consulta estoque e efetiva baixas de bolsas.
+                    </li>
+                    <li>
+                      <strong>Gestor:</strong> acesso exclusivo à trilha de auditoria (somente
+                      leitura).
+                    </li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+
+            <section class="card-painel" aria-labelledby="titulo-lista-funcionarios">
+              <div class="card-painel-topo">
+                <div>
+                  <h2 id="titulo-lista-funcionarios" class="card-painel-titulo">
+                    Funcionários cadastrados (CPF mascarado)
+                  </h2>
+                  <p id="contagem-funcionarios" class="texto-suave">Carregando...</p>
+                </div>
+              </div>
+
+              <div class="tabela-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Nome</th>
+                      <th scope="col">CPF</th>
+                      <th scope="col">E-mail</th>
+                      <th scope="col">Telefone</th>
+                      <th scope="col">Perfil</th>
+                      <th scope="col">Situação</th>
+                      <th scope="col" class="col-acoes">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lista-funcionarios"></tbody>
+                </table>
+              </div>
+
+              <nav
+                id="paginacao-funcionarios"
+                class="paginacao-tabela"
+                aria-label="Paginação de funcionários"
+                hidden
+              ></nav>
+            </section>
+          </section>
+
+          <!-- ======================================================
+               9 · LIMITES DAS BOLSAS DE SANGUE (EXCLUSIVO ADMIN)
+               ====================================================== -->
+          <section id="view-limites" class="view-secao" aria-labelledby="titulo-limites" hidden>
+            <div class="view-cabecalho">
+              <div>
+                <h1 id="titulo-limites" class="view-titulo">Limites das bolsas de sangue</h1>
+                <p class="view-subtitulo">
+                  Configure parâmetros operacionais de volume, validade, alertas e nível mínimo por
+                  tipagem.
+                </p>
+              </div>
+              <button type="button" class="btn btn-secundario" data-nav-alvo="visao-geral">
+                &larr; Voltar à visão geral
+              </button>
+            </div>
+
+            <div class="workspace-split">
+              <section class="card-painel" aria-labelledby="titulo-form-limites">
+                <div class="card-painel-topo">
+                  <h2 id="titulo-form-limites" class="card-painel-titulo">
+                    Parâmetros operacionais
+                  </h2>
+                  <span id="limites-atualizado-em" class="texto-suave">Valores padrão ativos</span>
+                </div>
+
+                <form id="form-limites" class="form-empilhado" novalidate>
+                  <p class="form-secao-titulo">01 · Volume e validade das bolsas</p>
+                  <div class="grid-form">
+                    <div class="campo">
+                      <label for="limite-volume-min">Volume mínimo permitido (mL)</label>
+                      <input
+                        id="limite-volume-min"
+                        type="number"
+                        min="50"
+                        max="300"
+                        value="50"
+                        required
+                      />
+                    </div>
+
+                    <div class="campo">
+                      <label for="limite-volume-max">Volume máximo permitido (mL)</label>
+                      <input
+                        id="limite-volume-max"
+                        type="number"
+                        min="300"
+                        max="1000"
+                        value="600"
+                        required
+                      />
+                    </div>
+
+                    <div class="campo">
+                      <label for="limite-validade-dias">Validade padrão da coleta (dias)</label>
+                      <input
+                        id="limite-validade-dias"
+                        type="number"
+                        min="7"
+                        max="90"
+                        value="35"
+                        required
+                      />
+                    </div>
+
+                    <div class="campo">
+                      <label for="limite-alerta-dias">Alerta de vencimento próximo (dias)</label>
+                      <input
+                        id="limite-alerta-dias"
+                        type="number"
+                        min="1"
+                        max="30"
+                        value="5"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <p class="form-secao-titulo">
+                    02 · Estoque mínimo por tipo sanguíneo (abaixo disso = Crítico)
+                  </p>
+                  <div id="grid-inputs-minimos" class="grid-minimos-tipos"></div>
+
+                  <div class="form-rodape">
+                    <button id="btn-restaurar-limites" type="button" class="btn btn-secundario">
+                      Restaurar padrão
+                    </button>
+                    <button id="btn-salvar-limites" type="submit" class="btn btn-primario">
+                      Salvar limites
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <aside class="workspace-lateral" aria-label="Sobre os limites">
+                <div class="callout callout-info">
+                  <p class="callout-titulo">Impacto imediato no painel</p>
+                  <p class="callout-texto">
+                    Alterar os mínimos por tipagem e dias de alerta recalcula automaticamente os
+                    cartões críticos, as notificações no sino e a validação de volume nas novas
+                    coletas.
+                  </p>
+                </div>
+                <div class="card-painel">
+                  <h2 class="card-painel-titulo">Rastreabilidade</h2>
+                  <p class="texto-suave">
+                    Toda alteração nos limites de estoque é registrada na trilha de auditoria, sob o
+                    evento <code>ATUALIZACAO_LIMITES_ESTOQUE</code>, permitindo identificar o
+                    administrador responsável e rastrear as modificações realizadas.
+                  </p>
+                </div>
+              </aside>
             </div>
           </section>
         </main>
 
-        <footer class="texto-suave" style="padding: 0 var(--space-32) var(--space-24)">
-          Hemovida &copy; 2026 — Encarregado de Dados (DPO): dpo@hemovida.org |
-          <a href="privacidade.html">Política de Privacidade</a>
+        <footer class="app-rodape">
+          <div class="app-rodape-inner">
+            <span>
+              HEMOVIDA &copy; 2026 &mdash; Encarregada de Dados (DPO): Dra. Cláudia Nogueira (<a
+                href="mailto:dpo@hemovida.org"
+                >dpo@hemovida.org</a
+              >)
+            </span>
+            <span>
+              <a href="/privacidade.html">Política de Privacidade e LGPD</a>
+            </span>
+          </div>
         </footer>
       </div>
     </div>
 
-    <script type="module" src="js/main.js"></script>
+    <dialog id="modal-confirmacao" class="modal-confirmacao" aria-labelledby="modal-titulo">
+      <h2 id="modal-titulo" class="modal-titulo">Confirmar ação</h2>
+      <p id="modal-descricao" class="modal-descricao"></p>
+      <div class="modal-acoes">
+        <button id="modal-btn-cancelar" type="button" class="btn btn-secundario">Cancelar</button>
+        <button id="modal-btn-confirmar" type="button" class="btn btn-primario">Confirmar</button>
+      </div>
+    </dialog>
+
+    <dialog
+      id="modal-editar-doador"
+      class="modal-confirmacao modal-edicao"
+      aria-labelledby="titulo-modal-editar-doador"
+    >
+      <h2 id="titulo-modal-editar-doador" class="modal-titulo">Editar cadastro do doador</h2>
+      <p id="editar-doador-meta" class="modal-meta"></p>
+
+      <form id="form-editar-doador" class="form-empilhado" novalidate>
+        <div class="campo">
+          <label for="editar-doador-nome"
+            >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-doador-nome"
+            name="nome"
+            type="text"
+            required
+            minlength="3"
+            maxlength="120"
+            aria-describedby="erro-editar-doador-nome"
+          />
+          <span id="erro-editar-doador-nome" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-doador-contato"
+            >Contato (telefone ou e-mail)
+            <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-doador-contato"
+            name="contato"
+            type="text"
+            placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+            required
+            minlength="5"
+            maxlength="120"
+            aria-describedby="erro-editar-doador-contato"
+          />
+          <span id="erro-editar-doador-contato" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-doador-tipo"
+            >Tipo sanguíneo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <select
+            id="editar-doador-tipo"
+            name="tipoSanguineo"
+            required
+            aria-describedby="erro-editar-doador-tipo ajuda-editar-doador-tipo"
+          >
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+          <p id="ajuda-editar-doador-tipo" class="campo-ajuda"></p>
+          <span id="erro-editar-doador-tipo" class="msg-erro" role="alert"></span>
+        </div>
+
+        <p class="campo-ajuda">
+          CPF e aceite LGPD permanecem imutáveis. Toda edição é registrada na auditoria.
+        </p>
+
+        <div class="modal-acoes">
+          <button id="btn-cancelar-editar-doador" type="button" class="btn btn-secundario">
+            Cancelar
+          </button>
+          <button id="btn-salvar-editar-doador" type="submit" class="btn btn-primario">
+            Salvar alterações
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="modal-editar-funcionario"
+      class="modal-confirmacao modal-edicao"
+      aria-labelledby="titulo-modal-editar-func"
+    >
+      <h2 id="titulo-modal-editar-func" class="modal-titulo">Editar cadastro do funcionário</h2>
+      <p id="editar-func-meta" class="modal-meta"></p>
+
+      <form id="form-editar-funcionario" class="form-empilhado" novalidate>
+        <div class="campo">
+          <label for="editar-func-nome"
+            >Nome completo <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-func-nome"
+            name="nome"
+            type="text"
+            required
+            minlength="3"
+            maxlength="120"
+            aria-describedby="erro-editar-func-nome"
+          />
+          <span id="erro-editar-func-nome" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-func-contato"
+            >Telefone de contato <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <input
+            id="editar-func-contato"
+            name="contato"
+            type="tel"
+            inputmode="tel"
+            placeholder="(11) 9 9999-0000"
+            required
+            minlength="10"
+            maxlength="16"
+            aria-describedby="erro-editar-func-contato"
+          />
+          <span id="erro-editar-func-contato" class="msg-erro" role="alert"></span>
+        </div>
+
+        <div class="campo">
+          <label for="editar-func-perfil"
+            >Perfil de acesso <span class="campo-obrigatorio">(obrigatório)</span></label
+          >
+          <select
+            id="editar-func-perfil"
+            name="perfil"
+            required
+            aria-describedby="erro-editar-func-perfil ajuda-editar-func-perfil"
+          >
+            <option value="admin">Administrador (acesso total)</option>
+            <option value="coletor">Coletor (doadores e coletas)</option>
+            <option value="estoquista">Estoquista (estoque e baixas)</option>
+            <option value="gestor">Gestor (somente auditoria)</option>
+          </select>
+          <p id="ajuda-editar-func-perfil" class="campo-ajuda"></p>
+          <span id="erro-editar-func-perfil" class="msg-erro" role="alert"></span>
+        </div>
+
+        <p class="campo-ajuda">
+          CPF e credencial de login permanecem protegidos. A edição é registrada na auditoria.
+        </p>
+
+        <div class="modal-acoes">
+          <button id="btn-cancelar-editar-func" type="button" class="btn btn-secundario">
+            Cancelar
+          </button>
+          <button id="btn-salvar-editar-func" type="submit" class="btn btn-primario">
+            Salvar alterações
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <div
+      id="toast-container"
+      class="toast-container"
+      aria-live="polite"
+      aria-relevant="additions text"
+    ></div>
+
+    <script type="module" src="/js/main.js"></script>
   </body>
 </html>

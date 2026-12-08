@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS public.funcionarios (
   nome VARCHAR(120) NOT NULL,
   cpf VARCHAR(11) NOT NULL UNIQUE,
   contato VARCHAR(120) NOT NULL,
-  perfil VARCHAR(20) NOT NULL CHECK (perfil IN ('admin', 'coletor', 'estoquista')),
+  perfil VARCHAR(20) NOT NULL CHECK (perfil IN ('admin', 'coletor', 'estoquista', 'gestor')),
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
   criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS public.bolsas_sangue (
   tipo VARCHAR(3) NOT NULL CHECK (
     tipo IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')
   ),
-  volume_ml INTEGER NOT NULL CHECK (volume_ml > 0 AND volume_ml <= 600),
+  volume_ml INTEGER NOT NULL CHECK (volume_ml > 0 AND volume_ml <= 1000),
   status VARCHAR(20) NOT NULL DEFAULT 'disponivel' CHECK (
     status IN ('disponivel', 'utilizada', 'descartada')
   ),
@@ -52,6 +52,18 @@ CREATE TABLE IF NOT EXISTS public.auditoria (
 );
 
 
+CREATE TABLE IF NOT EXISTS public.configuracoes_estoque (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  volume_minimo_ml INTEGER NOT NULL DEFAULT 50 CHECK (volume_minimo_ml >= 50 AND volume_minimo_ml <= 300),
+  volume_maximo_ml INTEGER NOT NULL DEFAULT 600 CHECK (volume_maximo_ml >= 300 AND volume_maximo_ml <= 1000),
+  prazo_validade_dias INTEGER NOT NULL DEFAULT 35 CHECK (prazo_validade_dias >= 7 AND prazo_validade_dias <= 90),
+  dias_alerta_vencimento INTEGER NOT NULL DEFAULT 5 CHECK (dias_alerta_vencimento >= 1 AND dias_alerta_vencimento <= 30),
+  minimos_por_tipo JSONB NOT NULL DEFAULT '{"A+":2,"A-":2,"B+":2,"B-":2,"AB+":2,"AB-":2,"O+":2,"O-":2}'::jsonb,
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  atualizado_por INTEGER NULL REFERENCES public.funcionarios(id) ON DELETE SET NULL,
+  CONSTRAINT chk_volume_min_menor_max CHECK (volume_minimo_ml < volume_maximo_ml)
+);
+
 CREATE INDEX IF NOT EXISTS idx_bolsas_status_tipo ON public.bolsas_sangue (status, tipo);
 CREATE INDEX IF NOT EXISTS idx_bolsas_validade ON public.bolsas_sangue (validade);
 CREATE INDEX IF NOT EXISTS idx_auditoria_criado_em ON public.auditoria (criado_em DESC);
@@ -61,9 +73,12 @@ ALTER TABLE public.funcionarios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.doadores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bolsas_sangue ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.auditoria ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.configuracoes_estoque ENABLE ROW LEVEL SECURITY;
 
 
-REVOKE ALL ON public.funcionarios FROM anon;
-REVOKE ALL ON public.doadores FROM anon;
-REVOKE ALL ON public.bolsas_sangue FROM anon;
-REVOKE ALL ON public.auditoria FROM anon;
+REVOKE ALL ON public.funcionarios FROM anon, authenticated;
+REVOKE ALL ON public.doadores FROM anon, authenticated;
+REVOKE ALL ON public.bolsas_sangue FROM anon, authenticated;
+REVOKE ALL ON public.auditoria FROM anon, authenticated;
+REVOKE ALL ON public.configuracoes_estoque FROM anon, authenticated;
+

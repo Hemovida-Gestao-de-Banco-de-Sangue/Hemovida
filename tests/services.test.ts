@@ -5,6 +5,7 @@ import { criarEstoqueService } from "../src/server/services/estoque-service.ts";
 import { Funcionario } from "../src/domain/funcionario.ts";
 import type { PerfilFuncionario } from "../src/shared/tipos.ts";
 import type {
+  AtualizarDoadorDB,
   BaixaBolsaDB,
   BolsaRegistroDB,
   DoadorRegistroDB,
@@ -83,6 +84,17 @@ class MemoriaDoadores implements RepositorioDoadores {
     const salvo: DoadorRegistroDB = { ...doador, id: this.proximoId++, anonimizado: false };
     this.registros.push(salvo);
     return salvo;
+  }
+
+  public async atualizar(id: number, dados: AtualizarDoadorDB): Promise<DoadorRegistroDB | null> {
+    await Promise.resolve();
+    const index = this.registros.findIndex((r) => r.id === id);
+    if (index < 0) return null;
+    const atual = this.registros[index];
+    if (!atual) return null;
+    const atualizado: DoadorRegistroDB = { ...atual, ...dados };
+    this.registros[index] = atualizado;
+    return atualizado;
   }
 
   public async anonimizar(id: number): Promise<boolean> {
@@ -218,6 +230,32 @@ describe("services do Hemovida com adaptadores em memória", () => {
     expect(auditoria.eventos).toHaveLength(0);
   });
 
+  it("não derruba listagem de doadores quando há CPF legado no banco, mas bloqueia CPF inválido no cadastro", async () => {
+    doadores.registros.push({
+      ...criarRegistroDoador(2),
+      cpf: "40562987024",
+    });
+    const service = criarDoadorService({ doadores, bolsas, auditoria });
+    const admin = criarFuncionario("admin");
+
+    const lista = await service.listarDoadores(admin);
+    expect(lista).toHaveLength(2);
+    expect(lista[1]?.cpfMascarado).toBe("***.629.870-**");
+
+    await expect(
+      service.cadastrarDoador(
+        {
+          nome: "Teste Inválido",
+          cpf: "40562987024",
+          contato: "teste@example.org",
+          tipoSanguineo: "O+",
+          consentimentoLgpd: true,
+        },
+        admin,
+      ),
+    ).rejects.toMatchObject({ status: 400, codigo: "CPF_INVALIDO" });
+  });
+
   it("anonimiza dados identificáveis antes de devolver a lista", async () => {
     const service = criarDoadorService({ doadores, bolsas, auditoria });
     const admin = criarFuncionario("admin");
@@ -291,5 +329,47 @@ describe("services do Hemovida com adaptadores em memória", () => {
     expect(resultado.status).toBe("descartada");
     expect(resultado.baixadaPor).toBe(9);
     expect(auditoria.eventos[0]?.acao).toBe("BAIXA_BOLSA_DESCARTE_VENCIMENTO");
+  });
+
+  it("permite admin retificar doador sem bolsas e bloqueia troca de tipagem quando há bolsas vinculadas", async () => {
+    const service = criarDoadorService({ doadores, bolsas, auditoria });
+    const admin = criarFuncionario("admin");
+    const coletor = criarFuncionario("coletor");
+
+    await expect(
+      service.atualizarDoador(1, { nome: "Outro Nome", contato: "(11) 9 8888-7777" }, coletor),
+    ).rejects.toMatchObject({ status: 403, codigo: "ACESSO_NEGADO" });
+
+    const semBolsa = await service.atualizarDoador(
+      1,
+      { nome: "Ana Beatriz Silva", contato: "(11) 9 8888-7777", tipoSanguineo: "A+" },
+      admin,
+    );
+    expect(semBolsa.nome).toBe("Ana Beatriz Silva");
+    expect(semBolsa.contato).toBe("(11) 9 8888-7777");
+    expect(semBolsa.tipoSanguineo).toBe("A+");
+    expect(auditoria.eventos.at(-1)?.acao).toBe("ATUALIZACAO_DOADOR");
+
+    bolsas.registros.push(criarRegistroBolsa({ doador_id: 1, tipo: "A+" }));
+    await expect(
+      service.atualizarDoador(
+        1,
+        { nome: "Ana Beatriz Silva", contato: "(11) 9 8888-7777", tipoSanguineo: "O-" },
+        admin,
+      ),
+    ).rejects.toMatchObject({ status: 409, codigo: "TIPO_SANGUINEO_BLOQUEADO_COM_BOLSAS" });
+
+    // Ainda permite atualizar nome e contato mantendo o mesmo tipo sanguíneo
+    const atualizadoComBolsa = await service.atualizarDoador(
+      1,
+      { nome: "Ana Beatriz M. Silva", contato: "(11) 9 7777-6666", tipoSanguineo: "A+" },
+      admin,
+    );
+    expect(atualizadoComBolsa.nome).toBe("Ana Beatriz M. Silva");
+
+    await service.eliminarDadosDoador(1, admin);
+    await expect(
+      service.atualizarDoador(1, { nome: "Tentativa", contato: "(11) 9 7777-6666" }, admin),
+    ).rejects.toMatchObject({ status: 409, codigo: "DOADOR_ANONIMIZADO" });
   });
 });

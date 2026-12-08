@@ -1,45 +1,48 @@
 :root {
-  /* Paleta da marca */
-  --red-900: #40131e;
-  --red-700: #b42336;
-  --red-600: #c72c41;
-  --red-100: #ffe0e5;
-  --red-50: #fff1f3;
+  /* Paleta institucional fiel Johnson & Johnson (WCAG 2.1 AA >= 4.5:1) */
+  --red-900: #8f0d00;
+  --red-700: #ca1400;
+  --red-600: #eb1700;
+  --red-100: #fde2df;
+  --red-50: #fff4f2;
 
-  /* Superfícies (Tema Claro — padrão) */
-  --surface-page: #f6f7f9;
+  /* Superfícies (Tema Claro — padrão editorial J&J) */
+  --surface-page: #f7f6f5;
   --surface-card: #ffffff;
-  --surface-elevated: #f6f7f9;
-  --surface-selected: #fff1f3;
-  --surface-brand: #40131e;
+  --surface-elevated: #f3f1ef;
+  --surface-subtle: #eae7e4;
+  --surface-selected: #fff2f0;
+  --surface-brand: var(--action-primary);
+  --surface-brand-gradient: var(--action-primary);
 
-  /* Bordas */
-  --border-default: #e1e5ec;
-  --border-strong: #c5ccd9;
+  /* Bordas neutras quentes */
+  --border-default: #e2dfdc;
+  --border-strong: #c8c3be;
+  --border-critical: #f4b7b0;
 
-  /* Tipografia */
-  --text-primary: #202532;
-  --text-secondary: #687182;
+  /* Tipografia (WCAG 2.1 AA >= 4.5:1) */
+  --text-primary: #1f1d1c;
+  --text-secondary: #595552;
   --text-inverse: #ffffff;
-  --text-on-brand-muted: #ffe0e5;
+  --text-on-brand-muted: rgba(255, 255, 255, 0.9);
 
-  /* Ações */
-  --action-primary: #b42336;
-  --action-primary-hover: #c72c41;
+  /* Ações principais (Vermelho J&J + Azul clínico de foco) */
+  --action-primary: #ca1400;
+  --action-primary-hover: #a61000;
   --action-primary-text: #ffffff;
-  --action-focus: #285db1;
+  --action-focus: #005eb8;
 
-  /* Estados operacionais */
-  --status-critical: #b42336;
-  --status-critical-bg: #fff1f3;
-  --status-warning: #946000;
-  --status-warning-bg: #fff6e5;
-  --status-success: #08735b;
-  --status-success-bg: #eaf7f2;
-  --status-info: #285db1;
-  --status-info-bg: #edf4ff;
+  /* Estados operacionais (sempre acompanhados por texto/ícone) */
+  --status-critical: #ca1400;
+  --status-critical-bg: #fff2f0;
+  --status-warning: #8f4f00;
+  --status-warning-bg: #fff6e8;
+  --status-success: #006b54;
+  --status-success-bg: #ebf7f4;
+  --status-info: #005eb8;
+  --status-info-bg: #eef5fc;
 
-  /* Tipografia, espaçamento e raios */
+  /* Tipografia, espaçamento (base 4px) e raios */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --space-4: 4px;
   --space-8: 8px;
@@ -59,43 +62,56 @@
 
   --control-height: 44px;
   --sidebar-width: 232px;
-  --topbar-height: 80px;
+  --topbar-height: 76px;
+
+  --shadow-sm: 0 1px 2px rgba(31, 29, 28, 0.05);
+  --shadow-md: 0 8px 24px rgba(31, 29, 28, 0.09);
 
   --motion-fast: 160ms;
   --motion-base: 240ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23595552' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --surface-page: #0f1117;
-  --surface-card: #161a23;
-  --surface-elevated: #1e2430;
-  --surface-selected: #35151e;
-  --surface-brand: #2b0d15;
+  --surface-page: #111010;
+  --surface-card: #1a1818;
+  --surface-elevated: #232020;
+  --surface-subtle: #2d2928;
+  --surface-selected: #381512;
+  --surface-brand: var(--action-primary);
+  --surface-brand-gradient: var(--action-primary);
 
-  --border-default: #2b3242;
-  --border-strong: #3e475c;
+  --border-default: #332e2d;
+  --border-strong: #4a4341;
+  --border-critical: #7c241b;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #9ca3b5;
+  --text-primary: #f6f4f3;
+  --text-secondary: #b5aeaa;
   --text-inverse: #ffffff;
-  --text-on-brand-muted: #fbcfe8;
+  --text-on-brand-muted: rgba(255, 255, 255, 0.88);
 
-  --action-primary: #e03e52;
-  --action-primary-hover: #f05265;
+  --action-primary: #d91c09;
+  --action-primary-hover: #eb2c17;
   --action-primary-text: #ffffff;
-  --action-focus: #60a5fa;
+  --action-focus: #66b2ff;
 
-  --status-critical: #fb7185;
-  --status-critical-bg: #3b141d;
+  --status-critical: #ff7a6b;
+  --status-critical-bg: #381512;
   --status-warning: #fbbf24;
-  --status-warning-bg: #33250b;
+  --status-warning-bg: #33240c;
   --status-success: #34d399;
-  --status-success-bg: #0d2e26;
-  --status-info: #60a5fa;
-  --status-info-bg: #122645;
+  --status-success-bg: #0e2e26;
+  --status-info: #66b2ff;
+  --status-info-bg: #11263d;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%23b5aeaa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   color-scheme: dark;
 }

@@ -18,5 +18,5 @@
     "types": ["node"]
   },
   "include": ["src", "netlify", "tests", "scripts/**/*.ts", "vitest.config.ts"],
-  "exclude": ["node_modules", "public/js"]
+  "exclude": ["node_modules", "public/js", "dist"]
 }

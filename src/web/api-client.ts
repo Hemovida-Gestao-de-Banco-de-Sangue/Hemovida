@@ -1,79 +1,34 @@
-import type { ErroApi, RespostaSaude } from "../shared/tipos.js";
-
-export interface LoginRequest {
-  email?: string;
-  login?: string;
-  senha: string;
-}
-
-export interface UsuarioSessao {
-  id: string | number;
-  nome: string;
-  perfil: string;
-}
-
-export interface LoginResponse {
-  usuario?: UsuarioSessao;
-  mensagem?: string;
-}
-
-export interface DoadorPublico {
-  id: string | number;
-  nome: string;
-  tipoSanguineo: string;
-  cpfMascarado: string;
-  contato: string;
-}
-
-export interface CriarDoadorInput {
-  nome: string;
-  tipoSanguineo: string;
-  cpf: string;
-  contato: string;
-}
-
-export interface BolsaRegistro {
-  id: number;
-  tipo: string;
-  volumeMl: number;
-  status: string;
-  validade: string;
-  motivoBaixa?: string | null;
-}
-
-export interface BolsasAgrupadasResponse {
-  bolsas: BolsaRegistro[];
-}
-
-export interface RegistrarBolsaInput {
-  doadorId: number;
-  tipo: string;
-  volumeMl: number;
-  validade: string;
-}
-
-export interface BaixarBolsaInput {
-  motivo: string;
-}
-
-export interface ItemEstoqueResumo {
-  tipo: string;
-  quantidadeDisponivel: number;
-  volumeTotalMl: number;
-  proximasVencimento: number;
-  vencidasDisponiveis: number;
-  nivelCritico?: boolean;
-}
-
-export interface EstoqueResponse {
-  itens: ItemEstoqueResumo[];
-}
+/**
+ * DONO: P4 (frontend).
+ * Cliente HTTP tipado para a API Hemovida. Envia cookies HttpOnly automaticamente
+ * via credentials: "same-origin" e converte erros no formato padrão ErroApi.
+ */
+import type {
+  AtualizarDoadorDTO,
+  AtualizarFuncionarioDTO,
+  BaixarBolsaDTO,
+  BolsaDTO,
+  BolsasAgrupadasResponseDTO,
+  CriarDoadorDTO,
+  CriarFuncionarioDTO,
+  DoadorPublicoDTO,
+  ErroApi,
+  EstoqueResponseDTO,
+  ExportacaoTitularLGPD,
+  FuncionarioPublicoDTO,
+  LimitesEstoqueDTO,
+  LoginRequestDTO,
+  RegistrarBolsaDTO,
+  RegistroAuditoriaDTO,
+  RespostaSaude,
+  SessaoResponseDTO,
+} from "../shared/tipos.ts";
 
 export class ErroHttp extends Error {
   public readonly status: number;
   public readonly codigo: string;
 
-  constructor(status: number, codigo: string, mensagem: string) {
+  public constructor(status: number, codigo: string, mensagem: string) {
     super(mensagem);
     this.name = "ErroHttp";
     this.status = status;
@@ -101,7 +56,7 @@ async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T
       if (corpo.erro?.codigo) codigo = corpo.erro.codigo;
       if (corpo.erro?.mensagem) mensagem = corpo.erro.mensagem;
     } catch {
-      // mantém mensagem genérica
+      // Mantém mensagem genérica quando a resposta não é JSON.
     }
     throw new ErroHttp(res.status, codigo, mensagem);
   }
@@ -110,41 +65,97 @@ async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T
 }
 
 export const api = {
-  login: (dados: LoginRequest) =>
-    requisicao<LoginResponse>("/api/auth/login", {
+  saude: (): Promise<RespostaSaude> => requisicao<RespostaSaude>("/api/saude"),
+
+  login: (dados: LoginRequestDTO): Promise<SessaoResponseDTO> =>
+    requisicao<SessaoResponseDTO>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(dados),
     }),
 
-  logout: () => requisicao<{ mensagem: string }>("/api/auth/logout", { method: "POST" }),
+  logout: (): Promise<{ mensagem: string }> =>
+    requisicao<{ mensagem: string }>("/api/auth/logout", { method: "POST" }),
 
-  me: () => requisicao<LoginResponse>("/api/auth/me"),
+  me: (): Promise<SessaoResponseDTO> => requisicao<SessaoResponseDTO>("/api/auth/me"),
 
-  listarDoadores: () => requisicao<{ doadores: DoadorPublico[] }>("/api/doadores"),
+  listarDoadores: (): Promise<{ doadores: DoadorPublicoDTO[] }> =>
+    requisicao<{ doadores: DoadorPublicoDTO[] }>("/api/doadores"),
 
-  cadastrarDoador: (dados: CriarDoadorInput) =>
-    requisicao<{ doador: DoadorPublico }>("/api/doadores", {
+  cadastrarDoador: (dados: CriarDoadorDTO): Promise<{ doador: DoadorPublicoDTO }> =>
+    requisicao<{ doador: DoadorPublicoDTO }>("/api/doadores", {
       method: "POST",
       body: JSON.stringify(dados),
     }),
 
-  listarBolsas: () => requisicao<BolsasAgrupadasResponse>("/api/bolsas"),
-
-  registrarBolsa: (dados: RegistrarBolsaInput) =>
-    requisicao<{ bolsa: BolsaRegistro }>("/api/bolsas", {
-      method: "POST",
-      body: JSON.stringify(dados),
-    }),
-
-  baixarBolsa: (id: number, dados: BaixarBolsaInput) =>
-    requisicao<{ bolsa: BolsaRegistro }>(`/api/bolsas/${String(id)}/baixar`, {
+  atualizarDoador: (id: number, dados: AtualizarDoadorDTO): Promise<{ doador: DoadorPublicoDTO }> =>
+    requisicao<{ doador: DoadorPublicoDTO }>(`/api/doadores/${String(id)}`, {
       method: "PATCH",
       body: JSON.stringify(dados),
     }),
 
-  obterEstoque: () => requisicao<EstoqueResponse>("/api/estoque"),
-};
+  exportarDadosDoador: (id: number): Promise<ExportacaoTitularLGPD> =>
+    requisicao<ExportacaoTitularLGPD>(`/api/doadores/${String(id)}/dados`),
 
-export function obterSaude(): Promise<RespostaSaude> {
-  return requisicao<RespostaSaude>("/api/saude");
-}
+  anonimizarDoador: (id: number): Promise<{ mensagem: string }> =>
+    requisicao<{ mensagem: string }>(`/api/doadores/${String(id)}/dados`, {
+      method: "DELETE",
+    }),
+
+  listarBolsas: (): Promise<BolsasAgrupadasResponseDTO> =>
+    requisicao<BolsasAgrupadasResponseDTO>("/api/bolsas"),
+
+  registrarBolsa: (dados: RegistrarBolsaDTO): Promise<{ bolsa: BolsaDTO }> =>
+    requisicao<{ bolsa: BolsaDTO }>("/api/bolsas", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    }),
+
+  baixarBolsa: (id: number, dados: BaixarBolsaDTO): Promise<{ bolsa: BolsaDTO }> =>
+    requisicao<{ bolsa: BolsaDTO }>(`/api/bolsas/${String(id)}/baixar`, {
+      method: "PATCH",
+      body: JSON.stringify(dados),
+    }),
+
+  obterEstoque: (): Promise<EstoqueResponseDTO> => requisicao<EstoqueResponseDTO>("/api/estoque"),
+
+  listarAuditoria: (): Promise<{ registros: RegistroAuditoriaDTO[] }> =>
+    requisicao<{ registros: RegistroAuditoriaDTO[] }>("/api/auditoria"),
+
+  listarFuncionarios: (): Promise<{ funcionarios: FuncionarioPublicoDTO[] }> =>
+    requisicao<{ funcionarios: FuncionarioPublicoDTO[] }>("/api/funcionarios"),
+
+  cadastrarFuncionario: (
+    dados: CriarFuncionarioDTO,
+  ): Promise<{ funcionario: FuncionarioPublicoDTO }> =>
+    requisicao<{ funcionario: FuncionarioPublicoDTO }>("/api/funcionarios", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    }),
+
+  atualizarFuncionario: (
+    id: number,
+    dados: AtualizarFuncionarioDTO,
+  ): Promise<{ funcionario: FuncionarioPublicoDTO }> =>
+    requisicao<{ funcionario: FuncionarioPublicoDTO }>(`/api/funcionarios/${String(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(dados),
+    }),
+
+  alterarAtivoFuncionario: (
+    id: number,
+    ativo: boolean,
+  ): Promise<{ funcionario: FuncionarioPublicoDTO }> =>
+    requisicao<{ funcionario: FuncionarioPublicoDTO }>(`/api/funcionarios/${String(id)}/ativo`, {
+      method: "PATCH",
+      body: JSON.stringify({ ativo }),
+    }),
+
+  obterLimites: (): Promise<{ limites: LimitesEstoqueDTO }> =>
+    requisicao<{ limites: LimitesEstoqueDTO }>("/api/configuracoes/limites"),
+
+  salvarLimites: (dados: LimitesEstoqueDTO): Promise<{ limites: LimitesEstoqueDTO }> =>
+    requisicao<{ limites: LimitesEstoqueDTO }>("/api/configuracoes/limites", {
+      method: "PUT",
+      body: JSON.stringify(dados),
+    }),
+};
