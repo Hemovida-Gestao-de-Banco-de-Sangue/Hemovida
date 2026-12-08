@@ -17,19 +17,26 @@
     <div class="app-shell">
       <aside id="sidebar" class="sidebar" aria-label="Navegação lateral">
         <div class="sidebar-marca">
-          <div class="marca-bloco">
+          <button
+            type="button"
+            class="marca-bloco marca-bloco-btn"
+            data-nav-alvo="visao-geral"
+            aria-label="Ir para a visão geral do painel"
+            title="Ir para a visão geral"
+          >
             <img
               src="/img/logo-hemovida.svg"
-              alt="Logotipo Hemovida"
+              alt=""
+              aria-hidden="true"
               class="marca-logo-svg"
               width="40"
               height="40"
             />
-            <div>
-              <p class="sidebar-logo">HEMOVIDA</p>
-              <p class="sidebar-sub">Banco de sangue</p>
-            </div>
-          </div>
+            <span>
+              <span class="sidebar-logo">HEMOVIDA</span>
+              <span class="sidebar-sub">Banco de sangue</span>
+            </span>
+          </button>
         </div>
 
         <nav class="sidebar-nav" aria-label="Seções do painel">
@@ -1371,16 +1378,18 @@
 
                     <div class="campo">
                       <label for="func-contato"
-                        >Contato <span class="campo-obrigatorio">(obrigatório)</span></label
+                        >Telefone de contato
+                        <span class="campo-obrigatorio">(obrigatório)</span></label
                       >
                       <input
                         id="func-contato"
                         name="contato"
-                        type="text"
-                        placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+                        type="tel"
+                        inputmode="tel"
+                        placeholder="(11) 9 9999-0000"
                         required
-                        minlength="5"
-                        maxlength="120"
+                        minlength="10"
+                        maxlength="16"
                         aria-describedby="erro-func-contato"
                       />
                       <span id="erro-func-contato" class="msg-erro" role="alert"></span>
@@ -1456,7 +1465,8 @@
                       <th scope="col">ID</th>
                       <th scope="col">Nome</th>
                       <th scope="col">CPF</th>
-                      <th scope="col">Contato</th>
+                      <th scope="col">E-mail</th>
+                      <th scope="col">Telefone</th>
                       <th scope="col">Perfil</th>
                       <th scope="col">Situação</th>
                       <th scope="col" class="col-acoes">Ações</th>
@@ -1581,8 +1591,9 @@
                 <div class="card-painel">
                   <h2 class="card-painel-titulo">Rastreabilidade</h2>
                   <p class="texto-suave">
-                    Toda alteração de limites é gravada na trilha de auditoria
-                    (<code>ATUALIZACAO_LIMITES_ESTOQUE</code>) vinculada ao administrador.
+                    Toda alteração nos limites de estoque é registrada na trilha de auditoria, sob o
+                    evento <code>ATUALIZACAO_LIMITES_ESTOQUE</code>, permitindo identificar o
+                    administrador responsável e rastrear as modificações realizadas.
                   </p>
                 </div>
               </aside>
@@ -1723,16 +1734,17 @@
 
         <div class="campo">
           <label for="editar-func-contato"
-            >Contato <span class="campo-obrigatorio">(obrigatório)</span></label
+            >Telefone de contato <span class="campo-obrigatorio">(obrigatório)</span></label
           >
           <input
             id="editar-func-contato"
             name="contato"
-            type="text"
-            placeholder="(11) 9 9999-0000 ou nome@exemplo.org"
+            type="tel"
+            inputmode="tel"
+            placeholder="(11) 9 9999-0000"
             required
-            minlength="5"
-            maxlength="120"
+            minlength="10"
+            maxlength="16"
             aria-describedby="erro-editar-func-contato"
           />
           <span id="erro-editar-func-contato" class="msg-erro" role="alert"></span>

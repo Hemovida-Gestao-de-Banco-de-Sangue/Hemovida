@@ -90,7 +90,7 @@ export function renderizarPaginacao(
 
   const btnAnterior = document.createElement("button");
   btnAnterior.type = "button";
-  btnAnterior.className = "btn btn-secundario btn-sm";
+  btnAnterior.className = "btn btn-primario btn-sm";
   btnAnterior.textContent = "← Anterior";
   btnAnterior.disabled = paginacao.paginaAtual <= 1;
   btnAnterior.addEventListener("click", () => {
@@ -106,7 +106,7 @@ export function renderizarPaginacao(
 
   const btnProximo = document.createElement("button");
   btnProximo.type = "button";
-  btnProximo.className = "btn btn-secundario btn-sm";
+  btnProximo.className = "btn btn-primario btn-sm";
   btnProximo.textContent = "Próximo →";
   btnProximo.disabled = paginacao.paginaAtual >= paginacao.totalPaginas;
   btnProximo.addEventListener("click", () => {
@@ -808,7 +808,7 @@ export function renderizarFuncionarios(
 ): void {
   tbody.replaceChildren();
   if (funcionarios.length === 0) {
-    tbody.appendChild(criarLinhaVazia(7, "Nenhum funcionário cadastrado."));
+    tbody.appendChild(criarLinhaVazia(8, "Nenhum funcionário cadastrado."));
     return;
   }
 
@@ -825,8 +825,12 @@ export function renderizarFuncionarios(
     tdCpf.className = "codigo-mono";
     tdCpf.textContent = f.cpfMascarado;
 
-    const tdContato = document.createElement("td");
-    tdContato.textContent = f.contato;
+    const contatoEhEmail = f.contato.includes("@");
+    const tdEmail = document.createElement("td");
+    tdEmail.textContent = f.email ?? (contatoEhEmail ? f.contato : "—");
+
+    const tdTelefone = document.createElement("td");
+    tdTelefone.textContent = contatoEhEmail ? "—" : f.contato;
 
     const tdPerfil = document.createElement("td");
     tdPerfil.appendChild(
@@ -869,7 +873,7 @@ export function renderizarFuncionarios(
     }
 
     tdAcao.appendChild(grupo);
-    tr.append(tdId, tdNome, tdCpf, tdContato, tdPerfil, tdAtivo, tdAcao);
+    tr.append(tdId, tdNome, tdCpf, tdEmail, tdTelefone, tdPerfil, tdAtivo, tdAcao);
     tbody.appendChild(tr);
   }
 }

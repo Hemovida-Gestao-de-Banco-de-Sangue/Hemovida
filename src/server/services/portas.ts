@@ -54,6 +54,7 @@ export interface FuncionarioRegistroDB {
   auth_user_id: string;
   nome: string;
   cpf: string;
+  email?: string;
   contato: string;
   perfil: PerfilFuncionario;
   ativo: boolean;

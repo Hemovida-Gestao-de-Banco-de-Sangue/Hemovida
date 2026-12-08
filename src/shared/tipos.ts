@@ -161,6 +161,7 @@ export interface FuncionarioPublicoDTO {
   id: number;
   nome: string;
   cpfMascarado: string;
+  email?: string;
   contato: string;
   perfil: PerfilFuncionario;
   ativo: boolean;

@@ -128,6 +128,7 @@ function paraPublicoDTO(reg: FuncionarioRegistroDB): FuncionarioPublicoDTO {
     perfil: entidade.perfil,
     ativo: entidade.ativo,
   };
+  if (reg.email) dto.email = reg.email;
   if (reg.criado_em) dto.criadoEm = reg.criado_em;
   return dto;
 }
@@ -177,7 +178,7 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
           entidade: "funcionarios",
           entidadeId: salvo.id,
         });
-        return paraPublicoDTO(salvo);
+        return paraPublicoDTO({ ...salvo, email: salvo.email ?? dto.email });
       } catch (erro) {
         // Reverte a criação no Supabase Auth para não deixar usuário órfão.
         await deps.funcionarios.removerUsuarioAuth(authUserId).catch(() => undefined);

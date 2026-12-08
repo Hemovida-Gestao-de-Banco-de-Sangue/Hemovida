@@ -86,7 +86,7 @@ if (form instanceof HTMLFormElement && alerta) {
       } finally {
         if (btnEntrar instanceof HTMLButtonElement) {
           btnEntrar.disabled = false;
-          btnEntrar.textContent = "Entrar no HEMOVIDA";
+          btnEntrar.textContent = "Login";
         }
       }
     })();

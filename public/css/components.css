@@ -615,23 +615,42 @@ select:disabled {
 }
 
 /* ============================================================
-   TELA 03 · LOGIN DO FUNCIONÁRIO (Figma 1440px Split)
+   TELA 03 · LOGIN DO FUNCIONÁRIO (Cartão Split Centralizado)
    ============================================================ */
-.login-shell {
+.login-pagina {
   min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-32) var(--space-24);
+  background: var(--surface-page);
+}
+
+.login-shell {
+  width: 100%;
+  max-width: 1000px;
+  min-height: 620px;
   display: grid;
-  grid-template-columns: minmax(380px, 600px) 1fr;
+  grid-template-columns: 44% 56%;
   background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-16);
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(31, 29, 28, 0.12);
+}
+
+:root[data-theme="dark"] .login-shell {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 .login-marca {
   background: var(--surface-brand-gradient);
   color: var(--text-inverse);
-  padding: var(--space-48) 56px;
+  padding: 40px 36px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--space-32);
+  gap: var(--space-24);
 }
 
 .login-marca-topo {
@@ -642,7 +661,7 @@ select:disabled {
 
 .login-marca-nome {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-inverse);
@@ -660,25 +679,24 @@ select:disabled {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-20);
+  gap: var(--space-16);
 }
 
 .login-pilula {
   display: inline-block;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  color: var(--text-inverse);
-  font-size: 11px;
+  background: #ffffff;
+  color: var(--action-primary);
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: var(--radius-6);
 }
 
 .login-hero-titulo {
-  font-size: clamp(2rem, 3.3vw, 48px);
-  line-height: 1.14;
+  font-size: clamp(1.75rem, 2.5vw, 34px);
+  line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin: 0;
@@ -686,27 +704,23 @@ select:disabled {
 }
 
 .login-hero-sub {
-  font-size: 17px;
-  line-height: 26px;
+  font-size: 14px;
+  line-height: 22px;
   color: var(--text-on-brand-muted);
   margin: 0;
-  max-width: 440px;
+  max-width: 360px;
 }
 
 .login-patrocinadores {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  align-self: flex-start;
-  padding: var(--space-16) var(--space-20);
-  border-radius: var(--radius-12);
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  gap: var(--space-8);
+  background: transparent;
 }
 
 .login-patrocinadores-rotulo {
   margin: 0;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -714,14 +728,14 @@ select:disabled {
 }
 
 .login-patrocinadores-img {
-  width: 240px;
+  width: 210px;
   height: auto;
   display: block;
 }
 
 .login-marca-rodape {
   border-top: 1px solid rgba(255, 255, 255, 0.24);
-  padding-top: var(--space-20);
+  padding-top: var(--space-16);
 }
 
 .login-marca-rodape strong {
@@ -741,32 +755,8 @@ select:disabled {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: var(--space-32) clamp(24px, 7vw, 112px);
+  padding: 32px 44px;
   background: var(--surface-card);
-}
-
-.login-painel-form .texto-kicker {
-  color: #c81000;
-}
-
-.login-painel-form .btn-primario {
-  background: #c81000;
-}
-
-.login-painel-form .btn-primario:hover:not(:disabled) {
-  background: #a60d00;
-}
-
-:root[data-theme="dark"] .login-painel-form .texto-kicker {
-  color: #ff6b5c;
-}
-
-:root[data-theme="dark"] .login-painel-form .btn-primario {
-  background: #d41a08;
-}
-
-:root[data-theme="dark"] .login-painel-form .btn-primario:hover:not(:disabled) {
-  background: #e62815;
 }
 
 .login-topo {
@@ -776,20 +766,25 @@ select:disabled {
   gap: var(--space-12);
 }
 
+.login-topo .btn-secundario {
+  border: 1.5px solid var(--action-primary);
+  border-radius: var(--radius-8);
+}
+
 .login-box {
   width: 100%;
   max-width: 440px;
   margin: auto;
-  padding: var(--space-32) 0;
+  padding: var(--space-24) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-20);
+  gap: var(--space-16);
 }
 
 .login-cabecalho h2 {
   margin: 0 0 6px;
-  font-size: 28px;
-  line-height: 34px;
+  font-size: 26px;
+  line-height: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -856,6 +851,23 @@ select:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-12);
+}
+
+.marca-bloco-btn {
+  width: calc(100% + var(--space-16));
+  padding: var(--space-8);
+  margin: calc(var(--space-8) * -1);
+  border: 0;
+  border-radius: var(--radius-8);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.marca-bloco-btn:hover {
+  background: var(--surface-elevated);
 }
 
 .marca-logo-svg {
@@ -935,6 +947,7 @@ select:disabled {
 }
 
 .sidebar-logo {
+  display: block;
   font-size: 20px;
   line-height: 26px;
   font-weight: 700;
@@ -944,6 +957,7 @@ select:disabled {
 }
 
 .sidebar-sub {
+  display: block;
   margin: 2px 0 0;
   font-size: 12px;
   color: var(--text-secondary);
@@ -1862,7 +1876,7 @@ table {
 
 th,
 td {
-  text-align: left;
+  text-align: center;
   padding: var(--space-12);
   border-bottom: 1px solid var(--border-default);
   vertical-align: middle;
@@ -1986,7 +2000,7 @@ td.col-acoes {
 }
 
 .modal-confirmacao::backdrop {
-  background: rgba(15, 17, 23, 0.62);
+  background: rgba(17, 16, 16, 0.62);
 }
 
 .modal-titulo {
@@ -2114,12 +2128,21 @@ td.col-acoes {
 }
 
 @media (max-width: 960px) {
+  .login-pagina {
+    padding: var(--space-16);
+  }
+
   .login-shell {
     grid-template-columns: 1fr;
+    min-height: auto;
   }
 
   .login-marca {
     padding: var(--space-32) var(--space-24);
+  }
+
+  .login-painel-form {
+    padding: var(--space-24);
   }
 
   .app-shell {
@@ -2145,7 +2168,7 @@ td.col-acoes {
   .sidebar-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 17, 23, 0.5);
+    background: rgba(17, 16, 16, 0.5);
     z-index: 40;
   }
 

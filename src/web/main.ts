@@ -30,10 +30,12 @@ import {
   focarPrimeiroErro,
   formatarContatoInput,
   formatarCpfInput,
+  formatarTelefoneInput,
   limparErrosFormulario,
   ocultarAlertaBanner,
   validarContato,
   validarCpf,
+  validarTelefone,
   vincularLimpezaErroAoEditar,
 } from "./a11y/index.ts";
 import { api, ErroHttp } from "./api-client.ts";
@@ -1563,7 +1565,7 @@ function configurarFormularioFuncionario(): void {
 
   if (contatoInput instanceof HTMLInputElement) {
     contatoInput.addEventListener("input", () => {
-      contatoInput.value = formatarContatoInput(contatoInput.value);
+      contatoInput.value = formatarTelefoneInput(contatoInput.value);
     });
   }
 
@@ -1622,11 +1624,11 @@ function configurarFormularioFuncionario(): void {
         exibirErroCampo(senhaEl, "erro-func-senha", "A senha deve ter entre 8 e 128 caracteres.");
         valido = false;
       }
-      if (!validarContato(contato)) {
+      if (!validarTelefone(contato)) {
         exibirErroCampo(
           contatoEl,
           "erro-func-contato",
-          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX).",
         );
         valido = false;
       }
@@ -2273,12 +2275,15 @@ function abrirModalEditarFuncionario(func: FuncionarioPublicoDTO): void {
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const ehPropriaSessao = estado.usuario?.id === func.id;
+  const emailExibido = func.email ?? (func.contato.includes("@") ? func.contato : null);
 
   if (meta) {
-    meta.textContent = `Funcionário #${String(func.id)} · CPF: ${func.cpfMascarado}`;
+    meta.textContent = emailExibido
+      ? `Funcionário #${String(func.id)} · ${emailExibido} · CPF: ${func.cpfMascarado}`
+      : `Funcionário #${String(func.id)} · CPF: ${func.cpfMascarado}`;
   }
   nomeEl.value = func.nome;
-  contatoEl.value = formatarContatoInput(func.contato);
+  contatoEl.value = func.contato.includes("@") ? "" : formatarTelefoneInput(func.contato);
   perfilEl.value = func.perfil;
   perfilEl.disabled = ehPropriaSessao;
   if (ajudaPerfil) {
@@ -2304,7 +2309,7 @@ function configurarModalEditarFuncionario(): void {
 
   if (contatoEl instanceof HTMLInputElement) {
     contatoEl.addEventListener("input", () => {
-      contatoEl.value = formatarContatoInput(contatoEl.value);
+      contatoEl.value = formatarTelefoneInput(contatoEl.value);
     });
   }
 
@@ -2351,11 +2356,11 @@ function configurarModalEditarFuncionario(): void {
         );
         valido = false;
       }
-      if (!validarContato(contato)) {
+      if (!validarTelefone(contato)) {
         exibirErroCampo(
           contatoEl,
           "erro-editar-func-contato",
-          "Informe um telefone válido ((DD) 9 XXXX-XXXX) ou e-mail válido.",
+          "Informe um telefone válido ((DD) 9 XXXX-XXXX).",
         );
         valido = false;
       }

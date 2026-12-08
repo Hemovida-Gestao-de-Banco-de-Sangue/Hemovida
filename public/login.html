@@ -12,144 +12,154 @@
   <body>
     <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo</a>
 
-    <div class="login-shell">
-      <aside class="login-marca" aria-label="Identidade institucional do Hemovida">
-        <div class="login-marca-topo">
-          <div class="marca-bloco">
-            <img
-              src="/img/logo-hemovida.svg"
-              alt="Logotipo Hemovida"
-              class="marca-logo-svg"
-              width="48"
-              height="48"
-            />
-            <div>
-              <p class="login-marca-nome">HEMOVIDA</p>
-              <p class="login-marca-sub">Gestão de banco de sangue</p>
+    <div class="login-pagina">
+      <div class="login-shell">
+        <aside class="login-marca" aria-label="Identidade institucional do Hemovida">
+          <div class="login-marca-topo">
+            <div class="marca-bloco">
+              <img
+                src="/img/logo-hemovida.svg"
+                alt="Logotipo Hemovida"
+                class="marca-logo-svg"
+                width="48"
+                height="48"
+              />
+              <div>
+                <p class="login-marca-nome">HEMOVIDA</p>
+                <p class="login-marca-sub">Gestão de banco de sangue</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="login-hero">
-          <span class="login-pilula">Conectando cuidado e tecnologia</span>
-          <h1 class="login-hero-titulo">Cada bolsa importa. Cada vida também.</h1>
-          <p class="login-hero-sub">
-            Mais clareza para a sua equipe. Mais segurança em cada etapa, da doação ao hospital.
-          </p>
-        </div>
-
-        <div class="login-patrocinadores">
-          <p class="login-patrocinadores-rotulo">Realização e apoio</p>
-          <img
-            src="/img/patrocinadores-1000devs.svg"
-            alt="1000 DEVS Talentos para o Bem — Johnson & Johnson, Hospital Israelita Albert Einstein e SoulCode"
-            class="login-patrocinadores-img"
-            width="560"
-            height="292"
-          />
-        </div>
-
-        <div class="login-marca-rodape">
-          <strong>Cuidado com os dados também salva vidas.</strong>
-          <p>Acesso individual e rastreabilidade em cada operação.</p>
-        </div>
-      </aside>
-
-      <div class="login-painel-form">
-        <header class="login-topo">
-          <span class="texto-suave">Ambiente operacional · Acesso restrito</span>
-          <button
-            id="btn-tema"
-            type="button"
-            class="btn btn-secundario btn-sm"
-            aria-pressed="false"
-          >
-            ☾ Tema escuro
-          </button>
-        </header>
-
-        <main id="conteudo-principal" class="login-box" tabindex="-1">
-          <div class="login-cabecalho">
-            <p class="texto-kicker">Área do funcionário</p>
-            <h2>Bem-vindo de volta.</h2>
-            <p class="texto-suave">
-              Entre com suas credenciais para acessar o hemocentro. Campos marcados com
-              <strong>(obrigatório)</strong> são necessários.
+          <div class="login-hero">
+            <span class="login-pilula">Conectando cuidado e tecnologia</span>
+            <h1 class="login-hero-titulo">Cada bolsa importa. Cada vida também.</h1>
+            <p class="login-hero-sub">
+              Mais clareza para a sua equipe. Mais segurança em cada etapa, da doação ao hospital.
             </p>
           </div>
 
-          <div id="alerta-login" class="alerta alerta-erro" role="alert" tabindex="-1" hidden></div>
-
-          <form id="form-login" class="login-form" novalidate>
-            <div class="campo">
-              <label for="email"
-                >E-mail institucional <span class="campo-obrigatorio">(obrigatório)</span></label
-              >
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autocomplete="username"
-                placeholder="funcionario@hemovida.org"
-                required
-                aria-describedby="erro-email"
-              />
-              <span id="erro-email" class="msg-erro" role="alert"></span>
-            </div>
-
-            <div class="campo">
-              <label for="senha">Senha <span class="campo-obrigatorio">(obrigatório)</span></label>
-              <div class="campo-senha-grupo">
-                <input
-                  id="senha"
-                  name="senha"
-                  type="password"
-                  autocomplete="current-password"
-                  placeholder="Digite sua senha"
-                  required
-                  aria-describedby="erro-senha"
-                />
-                <button
-                  id="btn-mostrar-senha"
-                  type="button"
-                  class="btn-mostrar-senha"
-                  aria-controls="senha"
-                  aria-pressed="false"
-                >
-                  Mostrar
-                </button>
-              </div>
-              <span id="erro-senha" class="msg-erro" role="alert"></span>
-            </div>
-
-            <button id="btn-entrar" type="submit" class="btn btn-primario btn-bloco">
-              Login
-            </button>
-          </form>
-
-          <div class="login-aviso">
+          <div class="login-patrocinadores">
+            <p class="login-patrocinadores-rotulo">Realização e apoio</p>
             <img
-              src="/img/icons/lock.svg"
-              alt=""
-              aria-hidden="true"
-              class="icone-ui"
-              width="20"
-              height="20"
+              src="/img/patrocinadores-1000devs.svg"
+              alt="1000 DEVS Talentos para o Bem — Johnson & Johnson, Hospital Israelita Albert Einstein e SoulCode"
+              class="login-patrocinadores-img"
+              width="560"
+              height="292"
             />
-            <span>
-              Acesso exclusivo para pessoas autorizadas. Sessão protegida por cookie
-              <code>HttpOnly</code> e todas as operações são auditadas conforme a LGPD.
-            </span>
           </div>
-        </main>
 
-        <footer class="login-rodape">
-          <span>Precisa de acesso? Fale com o administrador do hemocentro.</span>
-          <span>
-            HEMOVIDA &copy; 2026 &middot;
-            <a href="/privacidade.html">Privacidade e proteção de dados (LGPD)</a>
-          </span>
-        </footer>
+          <div class="login-marca-rodape">
+            <strong>Cuidado com os dados também salva vidas.</strong>
+            <p>Acesso individual e rastreabilidade em cada operação.</p>
+          </div>
+        </aside>
+
+        <div class="login-painel-form">
+          <header class="login-topo">
+            <span class="texto-suave">Ambiente operacional · Acesso restrito</span>
+            <button
+              id="btn-tema"
+              type="button"
+              class="btn btn-secundario btn-sm"
+              aria-pressed="false"
+            >
+              ☾ Tema escuro
+            </button>
+          </header>
+
+          <main id="conteudo-principal" class="login-box" tabindex="-1">
+            <div class="login-cabecalho">
+              <p class="texto-kicker">Área do funcionário</p>
+              <h2>Bem-vindo de volta.</h2>
+              <p class="texto-suave">
+                Entre com suas credenciais para acessar o hemocentro. Campos marcados com
+                <strong>(obrigatório)</strong> são necessários.
+              </p>
+            </div>
+
+            <div
+              id="alerta-login"
+              class="alerta alerta-erro"
+              role="alert"
+              tabindex="-1"
+              hidden
+            ></div>
+
+            <form id="form-login" class="login-form" novalidate>
+              <div class="campo">
+                <label for="email"
+                  >E-mail institucional <span class="campo-obrigatorio">(obrigatório)</span></label
+                >
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autocomplete="username"
+                  placeholder="funcionario@hemovida.org"
+                  required
+                  aria-describedby="erro-email"
+                />
+                <span id="erro-email" class="msg-erro" role="alert"></span>
+              </div>
+
+              <div class="campo">
+                <label for="senha"
+                  >Senha <span class="campo-obrigatorio">(obrigatório)</span></label
+                >
+                <div class="campo-senha-grupo">
+                  <input
+                    id="senha"
+                    name="senha"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="Digite sua senha"
+                    required
+                    aria-describedby="erro-senha"
+                  />
+                  <button
+                    id="btn-mostrar-senha"
+                    type="button"
+                    class="btn-mostrar-senha"
+                    aria-controls="senha"
+                    aria-pressed="false"
+                  >
+                    Mostrar
+                  </button>
+                </div>
+                <span id="erro-senha" class="msg-erro" role="alert"></span>
+              </div>
+
+              <button id="btn-entrar" type="submit" class="btn btn-primario btn-bloco">
+                Login
+              </button>
+            </form>
+
+            <div class="login-aviso">
+              <img
+                src="/img/icons/lock.svg"
+                alt=""
+                aria-hidden="true"
+                class="icone-ui"
+                width="20"
+                height="20"
+              />
+              <span>
+                Acesso exclusivo para pessoas autorizadas. Sessão protegida por cookie
+                <code>HttpOnly</code> e todas as operações são auditadas conforme a LGPD.
+              </span>
+            </div>
+          </main>
+
+          <footer class="login-rodape">
+            <span>Precisa de acesso? Fale com o administrador do hemocentro.</span>
+            <span>
+              HEMOVIDA &copy; 2026 &middot;
+              <a href="/privacidade.html">Privacidade e proteção de dados (LGPD)</a>
+            </span>
+          </footer>
+        </div>
       </div>
     </div>
 

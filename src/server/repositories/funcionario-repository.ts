@@ -25,19 +25,55 @@ export async function buscarFuncionarioPorAuthUserId(
   return data;
 }
 
+async function buscarEmailAuthPorId(authUserId: string): Promise<string | undefined> {
+  try {
+    const supabase = obterSupabaseAdmin();
+    const { data, error } = await supabase.auth.admin.getUserById(authUserId);
+    if (error) return undefined;
+    return data.user.email ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function mapearEmailsAuth(): Promise<Map<string, string>> {
+  const mapa = new Map<string, string>();
+  try {
+    const supabase = obterSupabaseAdmin();
+    const { data, error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (error) return mapa;
+    for (const user of data.users) {
+      if (user.email) {
+        mapa.set(user.id, user.email);
+      }
+    }
+  } catch {
+    // Fallback individual abaixo via getUserById.
+  }
+  return mapa;
+}
+
 export async function listarFuncionariosDB(): Promise<FuncionarioRegistroDB[]> {
   const supabase = obterSupabaseAdmin();
-  const { data, error } = await supabase
-    .from("funcionarios")
-    .select("id, auth_user_id, nome, cpf, contato, perfil, ativo, criado_em")
-    .order("id", { ascending: true })
-    .overrideTypes<FuncionarioRegistroDB[], { merge: false }>();
+  const [res, mapaEmails] = await Promise.all([
+    supabase
+      .from("funcionarios")
+      .select("id, auth_user_id, nome, cpf, contato, perfil, ativo, criado_em")
+      .order("id", { ascending: true })
+      .overrideTypes<FuncionarioRegistroDB[], { merge: false }>(),
+    mapearEmailsAuth(),
+  ]);
 
-  if (error) {
+  if (res.error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao listar funcionários.");
   }
 
-  return data;
+  return Promise.all(
+    res.data.map(async (f) => {
+      const email = mapaEmails.get(f.auth_user_id) ?? (await buscarEmailAuthPorId(f.auth_user_id));
+      return email ? { ...f, email } : f;
+    }),
+  );
 }
 
 export async function buscarFuncionarioPorIdDB(id: number): Promise<FuncionarioRegistroDB | null> {
@@ -120,7 +156,9 @@ export async function atualizarFuncionarioDB(
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar cadastro do funcionário.");
   }
 
-  return data;
+  if (!data) return null;
+  const email = await buscarEmailAuthPorId(data.auth_user_id);
+  return email ? { ...data, email } : data;
 }
 
 export async function atualizarAtivoFuncionarioDB(
@@ -139,7 +177,9 @@ export async function atualizarAtivoFuncionarioDB(
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar status do funcionário.");
   }
 
-  return data;
+  if (!data) return null;
+  const email = await buscarEmailAuthPorId(data.auth_user_id);
+  return email ? { ...data, email } : data;
 }
 
 export async function criarUsuarioAuthAdmin(email: string, senha: string): Promise<string> {
