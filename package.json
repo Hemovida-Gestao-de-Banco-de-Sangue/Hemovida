@@ -4,7 +4,10 @@
   "description": "Hemovida - gestão de doadores, coletas e estoque de sangue (TypeScript puro, Netlify Functions, Supabase)",
   "scripts": {
     "dev": "netlify dev",
+    "start": "node dist/server.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "build:server": "node scripts/build-server.mjs",
+    "build:render": "npm run build:web && npm run build:server",
     "watch:web": "node scripts/build-web.mjs --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

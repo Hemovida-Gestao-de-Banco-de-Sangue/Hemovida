@@ -12,7 +12,8 @@
   --surface-elevated: #f6f7f9;
   --surface-subtle: #eff1f5;
   --surface-selected: #fff1f3;
-  --surface-brand: #40131e;
+  --surface-brand: #cc1400;
+  --surface-brand-gradient: linear-gradient(160deg, #dc1600 0%, #c61100 52%, #9a0c00 100%);
 
   /* Bordas */
   --border-default: #e1e5ec;
@@ -23,7 +24,7 @@
   --text-primary: #202532;
   --text-secondary: #586174;
   --text-inverse: #ffffff;
-  --text-on-brand-muted: #ffe0e5;
+  --text-on-brand-muted: rgba(255, 255, 255, 0.88);
 
   /* Ações */
   --action-primary: #b42336;
@@ -81,7 +82,8 @@
   --surface-elevated: #1c222e;
   --surface-subtle: #232a38;
   --surface-selected: #35151e;
-  --surface-brand: #351019;
+  --surface-brand: #9e0f00;
+  --surface-brand-gradient: linear-gradient(160deg, #b81200 0%, #990e00 55%, #730900 100%);
 
   --border-default: #2b3242;
   --border-strong: #3e475c;
@@ -90,7 +92,7 @@
   --text-primary: #f1f5f9;
   --text-secondary: #a1abc0;
   --text-inverse: #ffffff;
-  --text-on-brand-muted: #ffe0e5;
+  --text-on-brand-muted: rgba(255, 255, 255, 0.86);
 
   --action-primary: #cf2e44;
   --action-primary-hover: #e03e52;

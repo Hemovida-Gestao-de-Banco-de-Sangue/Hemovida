@@ -625,7 +625,7 @@ select:disabled {
 }
 
 .login-marca {
-  background: var(--surface-brand);
+  background: var(--surface-brand-gradient);
   color: var(--text-inverse);
   padding: var(--space-48) 56px;
   display: flex;
@@ -665,7 +665,8 @@ select:disabled {
 
 .login-pilula {
   display: inline-block;
-  background: var(--red-700);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   color: var(--text-inverse);
   font-size: 11px;
   font-weight: 700;
@@ -696,6 +697,11 @@ select:disabled {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
+  align-self: flex-start;
+  padding: var(--space-16) var(--space-20);
+  border-radius: var(--radius-12);
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .login-patrocinadores-rotulo {
@@ -714,7 +720,7 @@ select:disabled {
 }
 
 .login-marca-rodape {
-  border-top: 1px solid rgba(255, 224, 229, 0.22);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
   padding-top: var(--space-20);
 }
 
@@ -737,6 +743,30 @@ select:disabled {
   justify-content: space-between;
   padding: var(--space-32) clamp(24px, 7vw, 112px);
   background: var(--surface-card);
+}
+
+.login-painel-form .texto-kicker {
+  color: #c81000;
+}
+
+.login-painel-form .btn-primario {
+  background: #c81000;
+}
+
+.login-painel-form .btn-primario:hover:not(:disabled) {
+  background: #a60d00;
+}
+
+:root[data-theme="dark"] .login-painel-form .texto-kicker {
+  color: #ff6b5c;
+}
+
+:root[data-theme="dark"] .login-painel-form .btn-primario {
+  background: #d41a08;
+}
+
+:root[data-theme="dark"] .login-painel-form .btn-primario:hover:not(:disabled) {
+  background: #e62815;
 }
 
 .login-topo {
@@ -836,8 +866,12 @@ select:disabled {
 }
 
 .login-marca .marca-logo-svg {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  border-radius: var(--radius-12);
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(80, 6, 0, 0.22);
 }
 
 .sidebar-grupo {
@@ -1995,7 +2029,7 @@ td.col-acoes {
 }
 
 .privacidade-header {
-  background: var(--surface-brand);
+  background: var(--surface-brand-gradient);
   color: var(--text-inverse);
   padding: var(--space-24) var(--space-32);
 }

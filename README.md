@@ -101,15 +101,18 @@ npm test
 
 ## Scripts
 
-| Script              | Função                                                  |
-| ------------------- | ------------------------------------------------------- |
-| `npm run dev`       | `netlify dev`: frontend, função e variáveis de ambiente |
-| `npm run build:web` | esbuild: `src/web` → `public/js`                        |
-| `npm run watch:web` | recompila o frontend ao salvar (use em outro terminal)  |
-| `npm run typecheck` | `tsc --noEmit` em todo o projeto                        |
-| `npm run lint`      | ESLint (sem `any`)                                      |
-| `npm run format`    | Prettier                                                |
-| `npm test`          | Vitest (domínio e servidor)                             |
+| Script                 | Função                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| `npm run dev`          | `netlify dev`: frontend, função e variáveis de ambiente    |
+| `npm start`            | inicia o servidor Node (`dist/server.mjs`) usado na Render |
+| `npm run build:web`    | esbuild: `src/web` → `public/js`                           |
+| `npm run build:server` | esbuild: `src/server/node-server.ts` → `dist/server.mjs`   |
+| `npm run build:render` | compila frontend e servidor Node para deploy na Render     |
+| `npm run watch:web`    | recompila o frontend ao salvar (use em outro terminal)     |
+| `npm run typecheck`    | `tsc --noEmit` em todo o projeto                           |
+| `npm run lint`         | ESLint (sem `any`)                                         |
+| `npm run format`       | Prettier                                                   |
+| `npm test`             | Vitest (domínio e servidor)                                |
 
 ## Estrutura e donos
 
@@ -142,3 +145,30 @@ Alterações em pasta de outra pessoa passam por pull request com revisão do do
 3. Em Site configuration → Environment variables, cadastre `SUPABASE_URL`, `SUPABASE_ANON_KEY` e
    `SUPABASE_SERVICE_ROLE_KEY`.
 4. Confirme `https://SEU-SITE.netlify.app/api/saude`.
+
+## Deploy na Render (Web Service Node.js)
+
+Esta branch inclui suporte completo à **Render** via servidor Node nativo (`src/server/node-server.ts` + `render.yaml`), mantendo compatibilidade com a Netlify.
+
+### Opção rápida (Blueprint `render.yaml`)
+
+1. No painel da Render, clique em **New + → Blueprint** e selecione este repositório (branch `feature/deploy-render`).
+2. Preencha as variáveis de ambiente solicitadas:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+3. Clique em **Apply** e confirme `https://SEU-APP.onrender.com/api/saude`.
+
+### Opção manual (Web Service)
+
+1. Clique em **New + → Web Service** e conecte o repositório GitHub.
+2. Configure:
+   - **Runtime:** `Node`
+   - **Branch:** `feature/deploy-render`
+   - **Build Command:** `npm ci && npm run build:render`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/saude`
+3. Em **Environment Variables**, adicione `NODE_VERSION=20`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`.
+4. Após o deploy, confirme `https://SEU-APP.onrender.com/api/saude`.
+
+> **Observação (plano Free da Render):** o serviço hiberna após ~15 min de inatividade; a primeira requisição após hibernar leva cerca de 30–50 segundos para responder.
