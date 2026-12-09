@@ -1,16 +1,20 @@
 /**
  * DONO: P1 (handlers) com P2 (Supabase Auth).
- * Endpoints de autenticação: POST /api/auth/login, POST /api/auth/logout e GET /api/auth/me.
+ * Endpoints de autenticação: POST /api/auth/login, POST /api/auth/logout, POST /api/auth/refresh
+ * e GET /api/auth/me.
  * Grava o JWT de sessão exclusivamente em cookie HttpOnly + Secure + SameSite=Strict.
  */
 import { Funcionario } from "../../domain/funcionario.ts";
+import type { RenovarSessaoResponseDTO } from "../../shared/sessao.ts";
 import type { SessaoResponseDTO } from "../../shared/tipos.ts";
-import { criarClienteSupabaseAuth } from "../lib/supabase.ts";
+import { criarClienteSupabaseAuth, obterSupabaseAdmin } from "../lib/supabase.ts";
 import {
   autenticarRequisicao,
+  autenticarSessao,
   criarCookieLogout,
-  criarCookieSessao,
   DURACAO_SESSAO_SEGUNDOS,
+  emitirSessao,
+  lerTokenSessao,
   type ValidadorSessao,
 } from "../middleware/auth.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
@@ -19,13 +23,17 @@ import { buscarFuncionarioPorAuthUserId, registrarAuditoria } from "../repositor
 import { json } from "../respostas.ts";
 import type { Handler } from "../router.ts";
 
+export type AcaoAuditoriaAuth = "LOGIN" | "LOGOUT" | "LOGOUT_INATIVIDADE";
+
 export interface DependenciasAuthHandlers {
   autenticarCredenciais?: (
     email: string,
     senha: string,
   ) => Promise<{ accessToken: string; userId: string; expiresIn?: number } | null>;
   buscarFuncionario?: (authUserId: string) => Promise<Funcionario | null>;
-  registrarEvento?: (funcionarioId: number, acao: "LOGIN" | "LOGOUT") => Promise<void>;
+  registrarEvento?: (funcionarioId: number, acao: AcaoAuditoriaAuth) => Promise<void>;
+  /** Revoga a sessão no Supabase Auth (logout definitivo). */
+  revogarSessao?: (token: string) => Promise<void>;
   validadorSessao?: ValidadorSessao;
 }
 
@@ -69,7 +77,7 @@ async function buscarFuncionarioSupabase(authUserId: string): Promise<Funcionari
 
 async function registrarEventoSupabase(
   funcionarioId: number,
-  acao: "LOGIN" | "LOGOUT",
+  acao: AcaoAuditoriaAuth,
 ): Promise<void> {
   await registrarAuditoria({
     funcionarioId,
@@ -79,10 +87,16 @@ async function registrarEventoSupabase(
   });
 }
 
+/** Revoga apenas esta sessão (scope "local"), sem derrubar o funcionário em outros dispositivos. */
+async function revogarSessaoSupabase(token: string): Promise<void> {
+  await obterSupabaseAdmin().auth.admin.signOut(token, "local");
+}
+
 export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
   const autenticarCredenciais = deps.autenticarCredenciais ?? autenticarCredenciaisSupabase;
   const buscarFuncionario = deps.buscarFuncionario ?? buscarFuncionarioSupabase;
   const registrarEvento = deps.registrarEvento ?? registrarEventoSupabase;
+  const revogarSessao = deps.revogarSessao ?? revogarSessaoSupabase;
 
   const login: Handler = async ({ req }) => {
     const corpo = await lerObjetoJson(req);
@@ -124,7 +138,7 @@ export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
         perfil: funcionario.perfil,
       },
     };
-    const cookie = criarCookieSessao(
+    const { cookie } = emitirSessao(
       sessao.accessToken,
       req,
       sessao.expiresIn ?? DURACAO_SESSAO_SEGUNDOS,
@@ -133,12 +147,35 @@ export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
     return json(resposta, 200, { "Set-Cookie": cookie });
   };
 
-  const logout: Handler = async ({ req }) => {
+  /**
+   * POST /api/auth/refresh — chamado pelo navegador somente após atividade real do usuário
+   * (ou ao clicar em "Continuar" no aviso de inatividade). Revalida o JWT no Supabase e
+   * desliza o prazo de inatividade do cookie. Sessão vencida/inválida → 401.
+   */
+  const refresh: Handler = async ({ req }) => {
+    const { token } = await autenticarSessao(req, deps.validadorSessao);
+    const { cookie, expiraEm } = emitirSessao(token, req);
+    const resposta: RenovarSessaoResponseDTO = { expiraEm: expiraEm.toISOString() };
+    return json(resposta, 200, { "Set-Cookie": cookie });
+  };
+
+  const logout: Handler = async ({ req, url }) => {
+    const porInatividade = url.searchParams.get("motivo") === "inatividade";
     try {
       const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-      await registrarEvento(funcionario.id, "LOGOUT");
+      await registrarEvento(funcionario.id, porInatividade ? "LOGOUT_INATIVIDADE" : "LOGOUT");
     } catch {
       // Logout sempre limpa o cookie, mesmo se a sessão já expirou.
+    }
+
+    // Revoga o token no Supabase (best effort), inclusive quando o prazo de inatividade já venceu.
+    const token = lerTokenSessao(req, true);
+    if (token) {
+      try {
+        await revogarSessao(token);
+      } catch {
+        // Falha de rede na revogação não impede a limpeza do cookie.
+      }
     }
 
     return json({ mensagem: "Sessão encerrada com sucesso." }, 200, {
@@ -158,7 +195,7 @@ export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
     return json(resposta, 200);
   };
 
-  return { login, logout, me };
+  return { login, logout, me, refresh };
 }
 
 export const handlersAuth = criarHandlersAuth();

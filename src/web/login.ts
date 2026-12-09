@@ -12,9 +12,38 @@ import {
   vincularLimpezaErroAoEditar,
 } from "./a11y/index.ts";
 import { api, ErroHttp } from "./api-client.ts";
+import { ehMotivoFimSessao, MENSAGENS_FIM_SESSAO } from "../shared/sessao.ts";
 import { inicializarBotaoTema } from "./ui/tema.ts";
 
 inicializarBotaoTema();
+
+/**
+ * Mensagem amigável após fim de sessão (/login.html?motivo=inatividade|sessao-invalida|logout).
+ * Só aceita motivos de uma lista fechada (nada da URL é refletido no DOM) e remove o parâmetro
+ * da barra de endereço para a mensagem não reaparecer ao recarregar.
+ */
+function exibirMotivoFimSessao(): void {
+  const parametros = new URLSearchParams(window.location.search);
+  const motivo = parametros.get("motivo");
+  if (!ehMotivoFimSessao(motivo)) return;
+
+  const alertaMotivo = document.getElementById("alerta-login");
+  if (alertaMotivo) {
+    alertaMotivo.className = `alerta ${motivo === "logout" ? "alerta-info" : "alerta-aviso"}`;
+    alertaMotivo.textContent = MENSAGENS_FIM_SESSAO[motivo];
+    alertaMotivo.hidden = false;
+  }
+
+  parametros.delete("motivo");
+  const consulta = parametros.toString();
+  window.history.replaceState(
+    null,
+    "",
+    `${window.location.pathname}${consulta ? `?${consulta}` : ""}${window.location.hash}`,
+  );
+}
+
+exibirMotivoFimSessao();
 
 // Se já existe sessão válida, redireciona diretamente ao painel.
 void (async () => {

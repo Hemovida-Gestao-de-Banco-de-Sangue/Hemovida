@@ -8,7 +8,11 @@ import { criarHandlersDoadores } from "../../src/server/handlers/doadores.ts";
 import { criarHandlersEstoque } from "../../src/server/handlers/estoque.ts";
 import { criarHandlersFuncionarios } from "../../src/server/handlers/funcionarios.ts";
 import { saude } from "../../src/server/handlers/saude.ts";
-import { NOME_COOKIE_SESSAO, type ValidadorSessao } from "../../src/server/middleware/auth.ts";
+import {
+  montarValorCookieSessao,
+  NOME_COOKIE_SESSAO,
+  type ValidadorSessao,
+} from "../../src/server/middleware/auth.ts";
 import { criarRoteador } from "../../src/server/router.ts";
 import { criarAuditoriaService } from "../../src/server/services/auditoria-service.ts";
 import { criarBolsaService } from "../../src/server/services/bolsa-service.ts";
@@ -417,7 +421,10 @@ function montarAmbienteTeste() {
 }
 
 function cookieDe(token: string): Record<string, string> {
-  return { Cookie: `${NOME_COOKIE_SESSAO}=${token}` };
+  // Envelope assinado com prazo de inatividade ainda válido.
+  return {
+    Cookie: `${NOME_COOKIE_SESSAO}=${montarValorCookieSessao(token, Date.now() + 60_000)}`,
+  };
 }
 
 describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {

@@ -23,6 +23,7 @@ import type {
   RespostaSaude,
   SessaoResponseDTO,
 } from "../shared/tipos.ts";
+import type { MotivoFimSessao, RenovarSessaoResponseDTO } from "../shared/sessao.ts";
 
 export class ErroHttp extends Error {
   public readonly status: number;
@@ -34,6 +35,25 @@ export class ErroHttp extends Error {
     this.status = status;
     this.codigo = codigo;
   }
+}
+
+/**
+ * Tratador global de sessão inválida (401). Registrado apenas no painel autenticado;
+ * a tela de login não registra, então seus 401 (credenciais/checagem de sessão) não redirecionam.
+ */
+type TratadorSessaoInvalida = (erro: ErroHttp) => void;
+let tratadorSessaoInvalida: TratadorSessaoInvalida | null = null;
+
+/** Rotas cujo 401 nunca dispara o tratador global (evita laços de logout). */
+const ROTAS_SEM_TRATAMENTO_401 = new Set(["/api/auth/login", "/api/auth/logout"]);
+
+export function definirTratadorSessaoInvalida(tratador: TratadorSessaoInvalida | null): void {
+  tratadorSessaoInvalida = tratador;
+}
+
+function caminhoSemQuery(caminho: string): string {
+  const indice = caminho.indexOf("?");
+  return indice === -1 ? caminho : caminho.slice(0, indice);
 }
 
 async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T> {
@@ -58,7 +78,15 @@ async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T
     } catch {
       // Mantém mensagem genérica quando a resposta não é JSON.
     }
-    throw new ErroHttp(res.status, codigo, mensagem);
+    const erroHttp = new ErroHttp(res.status, codigo, mensagem);
+    if (
+      res.status === 401 &&
+      tratadorSessaoInvalida &&
+      !ROTAS_SEM_TRATAMENTO_401.has(caminhoSemQuery(caminho))
+    ) {
+      tratadorSessaoInvalida(erroHttp);
+    }
+    throw erroHttp;
   }
 
   return (await res.json()) as T;
@@ -73,8 +101,16 @@ export const api = {
       body: JSON.stringify(dados),
     }),
 
-  logout: (): Promise<{ mensagem: string }> =>
-    requisicao<{ mensagem: string }>("/api/auth/logout", { method: "POST" }),
+  logout: (motivo?: MotivoFimSessao): Promise<{ mensagem: string }> =>
+    requisicao<{ mensagem: string }>(
+      motivo === "inatividade" ? "/api/auth/logout?motivo=inatividade" : "/api/auth/logout",
+      // keepalive: a requisição conclui mesmo se a página for redirecionada em seguida.
+      { method: "POST", keepalive: true },
+    ),
+
+  /** Renova o prazo de inatividade do cookie HttpOnly (atividade real ou "Continuar"). */
+  renovarSessao: (): Promise<RenovarSessaoResponseDTO> =>
+    requisicao<RenovarSessaoResponseDTO>("/api/auth/refresh", { method: "POST" }),
 
   me: (): Promise<SessaoResponseDTO> => requisicao<SessaoResponseDTO>("/api/auth/me"),
 

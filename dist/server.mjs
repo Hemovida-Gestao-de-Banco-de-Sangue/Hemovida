@@ -171,6 +171,9 @@ function criarRoteador(rotas2) {
   };
 }
 
+// src/server/middleware/auth.ts
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
 // src/shared/tipos.ts
 var TIPOS_SANGUINEOS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 var PERFIS_FUNCIONARIO = ["admin", "coletor", "estoquista", "gestor"];
@@ -358,6 +361,13 @@ var Funcionario = class extends Pessoa {
   }
 };
 
+// src/shared/sessao.ts
+var IDLE_TIMEOUT_MS = 5 * 60 * 1e3;
+var WARNING_COUNTDOWN_MS = 60 * 1e3;
+var INTERVALO_PING_ATIVIDADE_MS = 60 * 1e3;
+var FOLGA_SESSAO_MS = 30 * 1e3;
+var JANELA_SESSAO_SERVIDOR_MS = IDLE_TIMEOUT_MS + WARNING_COUNTDOWN_MS + INTERVALO_PING_ATIVIDADE_MS + FOLGA_SESSAO_MS;
+
 // src/server/lib/supabase.ts
 import { createClient } from "@supabase/supabase-js";
 var clienteAdminCache = null;
@@ -538,6 +548,8 @@ async function removerUsuarioAuthAdmin(authUserId) {
 // src/server/middleware/auth.ts
 var NOME_COOKIE_SESSAO = "hemovida_session";
 var DURACAO_SESSAO_SEGUNDOS = 3600;
+var VERSAO_ENVELOPE = "v1";
+var TAMANHO_MINIMO_SEGREDO = 32;
 var validadorPadrao = {
   async validarToken(token) {
     const supabaseAuth = criarClienteSupabaseAuth();
@@ -587,19 +599,83 @@ function deveUsarCookieSecure(req) {
   }
   return false;
 }
-function criarCookieSessao(token, req, maxAgeSegundos = DURACAO_SESSAO_SEGUNDOS) {
-  const duracao = Math.max(60, Math.min(Math.floor(maxAgeSegundos), DURACAO_SESSAO_SEGUNDOS));
+var segredoEfemero = null;
+function ehAmbienteProducao() {
+  return process.env["CONTEXT"] === "production" || process.env["NODE_ENV"] === "production";
+}
+function obterSegredoSessao() {
+  const explicito = process.env["SESSAO_SEGREDO"];
+  if (explicito) {
+    if (explicito.length < TAMANHO_MINIMO_SEGREDO) {
+      throw new ErroAplicacao(500, "CONFIG_INVALIDA", "Configura\xE7\xE3o do servidor incompleta.");
+    }
+    return Buffer.from(explicito, "utf8");
+  }
+  const serviceRole = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (serviceRole) {
+    return createHmac("sha256", serviceRole).update("hemovida:sessao-inatividade:v1").digest();
+  }
+  if (ehAmbienteProducao()) {
+    throw new ErroAplicacao(500, "CONFIG_AUSENTE", "Configura\xE7\xE3o do servidor incompleta.");
+  }
+  segredoEfemero ??= randomBytes(32);
+  return segredoEfemero;
+}
+function assinar(expiraEmMs, token) {
+  return createHmac("sha256", obterSegredoSessao()).update(`${VERSAO_ENVELOPE}.${String(expiraEmMs)}.${token}`).digest("base64url");
+}
+function assinaturasIguais(a, b) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+function montarValorCookieSessao(token, expiraEmMs) {
+  const expira = Math.floor(expiraEmMs);
+  return `${VERSAO_ENVELOPE}.${String(expira)}.${assinar(expira, token)}.${token}`;
+}
+function abrirEnvelopeSessao(valor) {
+  const partes = valor.split(".");
+  if (partes.length < 4 || partes[0] !== VERSAO_ENVELOPE) return null;
+  const [, expiraTexto = "", assinatura = ""] = partes;
+  const token = partes.slice(3).join(".");
+  if (!/^\d{1,15}$/.test(expiraTexto) || token.length < 10) return null;
+  const expiraEmMs = Number(expiraTexto);
+  if (!assinaturasIguais(assinatura, assinar(expiraEmMs, token))) return null;
+  return { token, expiraEmMs };
+}
+function sessaoExpirada(envelope, agoraMs = Date.now()) {
+  return agoraMs >= envelope.expiraEmMs;
+}
+function lerExpiracaoJwtMs(token) {
+  const payload = token.split(".")[1];
+  if (!payload) return null;
+  try {
+    const dados = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (dados && typeof dados === "object" && "exp" in dados && typeof dados.exp === "number") {
+      return dados.exp * 1e3;
+    }
+  } catch {
+  }
+  return null;
+}
+function emitirSessao(token, req, maxAgeSegundos = DURACAO_SESSAO_SEGUNDOS, agoraMs = Date.now()) {
+  const tetoSolicitado = Math.min(Math.floor(maxAgeSegundos), DURACAO_SESSAO_SEGUNDOS) * 1e3;
+  const expJwt = lerExpiracaoJwtMs(token);
+  let expiraEmMs = Math.min(agoraMs + JANELA_SESSAO_SERVIDOR_MS, agoraMs + tetoSolicitado);
+  if (expJwt !== null) expiraEmMs = Math.min(expiraEmMs, expJwt);
+  const maxAge = Math.max(1, Math.ceil((expiraEmMs - agoraMs) / 1e3));
   const partes = [
-    `${NOME_COOKIE_SESSAO}=${encodeURIComponent(token)}`,
+    `${NOME_COOKIE_SESSAO}=${encodeURIComponent(montarValorCookieSessao(token, expiraEmMs))}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Strict",
-    `Max-Age=${String(duracao)}`
+    `Max-Age=${String(maxAge)}`,
+    `Expires=${new Date(agoraMs + maxAge * 1e3).toUTCString()}`
   ];
   if (deveUsarCookieSecure(req)) {
     partes.push("Secure");
   }
-  return partes.join("; ");
+  return { cookie: partes.join("; "), expiraEm: new Date(expiraEmMs) };
 }
 function criarCookieLogout(req) {
   const partes = [
@@ -615,15 +691,39 @@ function criarCookieLogout(req) {
   }
   return partes.join("; ");
 }
-async function autenticarRequisicao(req, validador = validadorPadrao) {
-  const token = extrairCookie(req, NOME_COOKIE_SESSAO);
-  if (!token || token.length < 10) {
+function lerTokenSessao(req, ignorarExpiracao = false) {
+  const valor = extrairCookie(req, NOME_COOKIE_SESSAO);
+  if (!valor) return null;
+  const envelope = abrirEnvelopeSessao(valor);
+  if (!envelope) return null;
+  if (!ignorarExpiracao && sessaoExpirada(envelope)) return null;
+  return envelope.token;
+}
+async function autenticarSessao(req, validador = validadorPadrao) {
+  const valorCookie = extrairCookie(req, NOME_COOKIE_SESSAO);
+  if (!valorCookie || valorCookie.length < 10) {
     throw new ErroAplicacao(
       401,
       "NAO_AUTENTICADO",
       "Autentica\xE7\xE3o necess\xE1ria para acessar este recurso."
     );
   }
+  const envelope = abrirEnvelopeSessao(valorCookie);
+  if (!envelope) {
+    throw new ErroAplicacao(
+      401,
+      "SESSAO_INVALIDA",
+      "Sess\xE3o expirada ou inv\xE1lida. Fa\xE7a login novamente."
+    );
+  }
+  if (sessaoExpirada(envelope)) {
+    throw new ErroAplicacao(
+      401,
+      "SESSAO_EXPIRADA_INATIVIDADE",
+      "Sess\xE3o expirada por inatividade. Fa\xE7a login novamente."
+    );
+  }
+  const token = envelope.token;
   const authUserId = await validador.validarToken(token);
   if (!authUserId) {
     throw new ErroAplicacao(
@@ -643,7 +743,10 @@ async function autenticarRequisicao(req, validador = validadorPadrao) {
   if (!funcionario.ativo) {
     throw new ErroAplicacao(403, "FUNCIONARIO_INATIVO", "Conta de funcion\xE1rio inativa.");
   }
-  return funcionario;
+  return { funcionario, token };
+}
+async function autenticarRequisicao(req, validador = validadorPadrao) {
+  return (await autenticarSessao(req, validador)).funcionario;
 }
 function exigirPerfis(funcionario, perfisPermitidos) {
   if (!funcionario.ativo || !perfisPermitidos.includes(funcionario.perfil)) {
@@ -1079,10 +1182,14 @@ async function registrarEventoSupabase(funcionarioId, acao) {
     entidadeId: funcionarioId
   });
 }
+async function revogarSessaoSupabase(token) {
+  await obterSupabaseAdmin().auth.admin.signOut(token, "local");
+}
 function criarHandlersAuth(deps = {}) {
   const autenticarCredenciais = deps.autenticarCredenciais ?? autenticarCredenciaisSupabase;
   const buscarFuncionario = deps.buscarFuncionario ?? buscarFuncionarioSupabase;
   const registrarEvento = deps.registrarEvento ?? registrarEventoSupabase;
+  const revogarSessao = deps.revogarSessao ?? revogarSessaoSupabase;
   const login = async ({ req }) => {
     const corpo = await lerObjetoJson(req);
     const emailBruto = typeof corpo["email"] === "string" ? corpo["email"].trim().toLowerCase() : "";
@@ -1117,18 +1224,32 @@ function criarHandlersAuth(deps = {}) {
         perfil: funcionario.perfil
       }
     };
-    const cookie = criarCookieSessao(
+    const { cookie } = emitirSessao(
       sessao.accessToken,
       req,
       sessao.expiresIn ?? DURACAO_SESSAO_SEGUNDOS
     );
     return json(resposta, 200, { "Set-Cookie": cookie });
   };
-  const logout = async ({ req }) => {
+  const refresh = async ({ req }) => {
+    const { token } = await autenticarSessao(req, deps.validadorSessao);
+    const { cookie, expiraEm } = emitirSessao(token, req);
+    const resposta = { expiraEm: expiraEm.toISOString() };
+    return json(resposta, 200, { "Set-Cookie": cookie });
+  };
+  const logout = async ({ req, url }) => {
+    const porInatividade = url.searchParams.get("motivo") === "inatividade";
     try {
       const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-      await registrarEvento(funcionario.id, "LOGOUT");
+      await registrarEvento(funcionario.id, porInatividade ? "LOGOUT_INATIVIDADE" : "LOGOUT");
     } catch {
+    }
+    const token = lerTokenSessao(req, true);
+    if (token) {
+      try {
+        await revogarSessao(token);
+      } catch {
+      }
     }
     return json({ mensagem: "Sess\xE3o encerrada com sucesso." }, 200, {
       "Set-Cookie": criarCookieLogout(req)
@@ -1145,7 +1266,7 @@ function criarHandlersAuth(deps = {}) {
     };
     return json(resposta, 200);
   };
-  return { login, logout, me };
+  return { login, logout, me, refresh };
 }
 var handlersAuth = criarHandlersAuth();
 
@@ -2359,6 +2480,7 @@ var rotas = [
   { metodo: "GET", caminho: "/api/saude", handler: saude },
   { metodo: "POST", caminho: "/api/auth/login", handler: handlersAuth.login },
   { metodo: "POST", caminho: "/api/auth/logout", handler: handlersAuth.logout },
+  { metodo: "POST", caminho: "/api/auth/refresh", handler: handlersAuth.refresh },
   { metodo: "GET", caminho: "/api/auth/me", handler: handlersAuth.me },
   { metodo: "GET", caminho: "/api/doadores", handler: handlersDoadores.listar },
   { metodo: "POST", caminho: "/api/doadores", handler: handlersDoadores.cadastrar },

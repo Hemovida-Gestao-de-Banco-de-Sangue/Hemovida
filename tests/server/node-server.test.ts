@@ -77,7 +77,7 @@ describe("servidor Node para Render (src/server/node-server.ts)", () => {
 
     const cookies = res.headers.getSetCookie();
     expect(cookies).toHaveLength(2);
-    expect(cookies[0]).toContain("hemovida_session=token-teste");
+    expect(cookies[0]).toMatch(/^hemovida_session=v1\.\d+\.[\w-]+\.token-teste;/);
     expect(cookies[0]).toContain("Secure");
     expect(cookies[0]).toContain("HttpOnly");
   });

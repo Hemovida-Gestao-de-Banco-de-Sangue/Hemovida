@@ -836,7 +836,14 @@ td input[type="checkbox"] {
   color: var(--text-secondary);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-16);
+  flex-wrap: nowrap;
+}
+
+.login-rodape > span {
+  white-space: nowrap;
 }
 
 .login-rodape a,
@@ -890,8 +897,9 @@ td input[type="checkbox"] {
   transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
-.marca-bloco-btn:hover {
-  background: var(--surface-elevated);
+.marca-bloco-btn:hover,
+.marca-bloco-btn:active {
+  background: var(--surface-selected);
 }
 
 .marca-logo-svg {
@@ -977,7 +985,7 @@ td input[type="checkbox"] {
   line-height: 26px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--text-accent);
+  color: var(--red-600);
   margin: 0;
 }
 
@@ -1035,6 +1043,11 @@ td input[type="checkbox"] {
 .nav-item[aria-current="page"],
 .nav-item.ativo {
   background: var(--surface-selected);
+  color: var(--red-600);
+}
+
+:root[data-theme="dark"] .nav-item[aria-current="page"],
+:root[data-theme="dark"] .nav-item.ativo {
   color: var(--text-accent);
 }
 
@@ -2285,4 +2298,97 @@ td.col-acoes {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.login-contato {
+  white-space: nowrap;
+}
+
+/* ============================================================
+   AVISO DE INATIVIDADE ("Você está aí?")
+   ============================================================ */
+.modal-inatividade {
+  max-width: 440px;
+}
+
+.modal-inatividade .modal-descricao strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.inatividade-cronometro {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-20);
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-12);
+  background: var(--surface-subtle);
+}
+
+.inatividade-cronometro-valor {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.inatividade-cronometro-unidade {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.inatividade-barra {
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-8);
+  border-radius: 999px;
+  background: var(--border-default);
+  overflow: hidden;
+}
+
+.inatividade-barra-preenchimento {
+  width: 100%;
+  height: 100%;
+  background: var(--action-primary);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+.inatividade-critico .inatividade-cronometro-valor,
+.inatividade-critico .modal-descricao strong {
+  color: var(--status-critical);
+}
+
+.inatividade-critico .inatividade-barra-preenchimento {
+  background: var(--status-critical);
+}
+
+.inatividade-ajuda {
+  margin: 0 0 var(--space-16);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.inatividade-erro {
+  margin: 0 0 var(--space-16);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-critical);
+  border-radius: var(--radius-8);
+  background: var(--status-critical-bg);
+  color: var(--status-critical);
+  font-size: 13px;
+}
+
+.inatividade-erro[hidden] {
+  display: none;
+}
+
+.modal-inatividade[aria-busy="true"] .btn {
+  cursor: progress;
 }

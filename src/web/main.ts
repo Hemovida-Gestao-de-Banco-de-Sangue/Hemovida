@@ -40,6 +40,11 @@ import {
 } from "./a11y/index.ts";
 import { api, ErroHttp } from "./api-client.ts";
 import {
+  iniciarControleSessao,
+  ROTA_LOGIN,
+  type ControleSessao,
+} from "./sessao/controle-sessao.ts";
+import {
   formatarCodigoBolsa,
   formatarDataBr,
   gerarNotificacoesEstoque,
@@ -1456,8 +1461,9 @@ async function recarregarDados(silencioso = false): Promise<void> {
     .map((r) => r.reason as unknown);
 
   if (erros.some((e) => e instanceof ErroHttp && e.status === 401)) {
+    // O tratador global do api-client já iniciou o logout; aqui só garante a parada.
     pararPolling();
-    window.location.replace("/login.html");
+    tratarSessaoInvalida();
     return;
   }
 
@@ -2343,12 +2349,16 @@ function configurarNavegacaoEControles(): void {
   document.getElementById("btn-logout")?.addEventListener("click", () => {
     void (async () => {
       pararPolling();
+      if (controleSessao) {
+        await controleSessao.encerrar("logout");
+        return;
+      }
       try {
         await api.logout();
       } catch {
         // Continua redirecionamento mesmo em falha de rede.
       }
-      window.location.replace("/login.html");
+      window.location.replace(ROTA_LOGIN);
     })();
   });
 
@@ -2679,6 +2689,17 @@ function configurarModalEditarFuncionario(): void {
   });
 }
 
+/** Controle de expiração por inatividade; só existe após a sessão ser validada. */
+let controleSessao: ControleSessao | null = null;
+
+function tratarSessaoInvalida(): void {
+  if (controleSessao) {
+    void controleSessao.encerrar("sessao-invalida");
+  } else {
+    window.location.replace(ROTA_LOGIN);
+  }
+}
+
 async function inicializar(): Promise<void> {
   configurarNavegacaoEControles();
   configurarFormularioDoador();
@@ -2692,6 +2713,7 @@ async function inicializar(): Promise<void> {
   try {
     const sessao = await api.me();
     estado.usuario = sessao.usuario;
+    controleSessao = iniciarControleSessao({ aoEncerrar: pararPolling });
     aplicarPermissoesInterface(sessao.usuario);
 
     const hash = window.location.hash.replace("#", "") as ViewId;
@@ -2701,7 +2723,11 @@ async function inicializar(): Promise<void> {
     await recarregarDados(false);
     iniciarPolling();
   } catch {
-    window.location.replace("/login.html");
+    if (controleSessao) {
+      tratarSessaoInvalida();
+    } else {
+      window.location.replace(ROTA_LOGIN);
+    }
   }
 }
 

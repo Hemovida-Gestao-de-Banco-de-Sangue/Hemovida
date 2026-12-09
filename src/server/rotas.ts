@@ -4,7 +4,8 @@
  *
  *   GET    /api/saude                  público
  *   POST   /api/auth/login             público
- *   POST   /api/auth/logout            público / logado
+ *   POST   /api/auth/logout            público / logado (limpa cookie e revoga token)
+ *   POST   /api/auth/refresh           todos os logados (renova prazo de inatividade)
  *   GET    /api/auth/me                todos os logados
  *   GET    /api/doadores               admin, coletor
  *   POST   /api/doadores               admin, coletor (exige consentimento LGPD)
@@ -37,6 +38,7 @@ export const rotas: readonly Rota[] = [
   { metodo: "GET", caminho: "/api/saude", handler: saude },
   { metodo: "POST", caminho: "/api/auth/login", handler: handlersAuth.login },
   { metodo: "POST", caminho: "/api/auth/logout", handler: handlersAuth.logout },
+  { metodo: "POST", caminho: "/api/auth/refresh", handler: handlersAuth.refresh },
   { metodo: "GET", caminho: "/api/auth/me", handler: handlersAuth.me },
   { metodo: "GET", caminho: "/api/doadores", handler: handlersDoadores.listar },
   { metodo: "POST", caminho: "/api/doadores", handler: handlersDoadores.cadastrar },
