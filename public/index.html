@@ -509,11 +509,31 @@
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Nome</th>
-                        <th scope="col">Tipo</th>
-                        <th scope="col">CPF</th>
-                        <th scope="col">Contato</th>
-                        <th scope="col">Termo LGPD</th>
+                        <th scope="col" data-ordenar="nome" aria-sort="none">
+                          <button type="button" class="btn-ordenar-coluna">
+                            Nome<span class="indicador-ordenacao" aria-hidden="true"></span>
+                          </button>
+                        </th>
+                        <th scope="col" data-ordenar="tipo" aria-sort="none">
+                          <button type="button" class="btn-ordenar-coluna">
+                            Tipo<span class="indicador-ordenacao" aria-hidden="true"></span>
+                          </button>
+                        </th>
+                        <th scope="col" data-ordenar="cpf" aria-sort="none">
+                          <button type="button" class="btn-ordenar-coluna">
+                            CPF<span class="indicador-ordenacao" aria-hidden="true"></span>
+                          </button>
+                        </th>
+                        <th scope="col" data-ordenar="contato" aria-sort="none">
+                          <button type="button" class="btn-ordenar-coluna">
+                            Contato<span class="indicador-ordenacao" aria-hidden="true"></span>
+                          </button>
+                        </th>
+                        <th scope="col" data-ordenar="termo" aria-sort="none">
+                          <button type="button" class="btn-ordenar-coluna">
+                            Termo LGPD<span class="indicador-ordenacao" aria-hidden="true"></span>
+                          </button>
+                        </th>
                         <th scope="col" class="col-acoes">Ações</th>
                       </tr>
                     </thead>
@@ -663,12 +683,36 @@
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Código</th>
-                      <th scope="col">Tipo</th>
-                      <th scope="col">Volume</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Coleta</th>
-                      <th scope="col">Validade</th>
+                      <th scope="col" data-ordenar="codigo" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Código<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="tipo" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Tipo<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="volume" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Volume<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="status">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Status<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="coleta" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Coleta<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="validade" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Validade<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
                       <th scope="col" class="col-acoes">Motivo / Ação</th>
                     </tr>
                   </thead>
@@ -764,11 +808,31 @@
                       <thead>
                         <tr>
                           <th scope="col">Sel.</th>
-                          <th scope="col">Bolsa</th>
-                          <th scope="col">Tipagem</th>
-                          <th scope="col">Volume</th>
-                          <th scope="col">Validade</th>
-                          <th scope="col">Situação</th>
+                          <th scope="col" data-ordenar="codigo" aria-sort="none">
+                            <button type="button" class="btn-ordenar-coluna">
+                              Bolsa<span class="indicador-ordenacao" aria-hidden="true"></span>
+                            </button>
+                          </th>
+                          <th scope="col" data-ordenar="tipo" aria-sort="none">
+                            <button type="button" class="btn-ordenar-coluna">
+                              Tipagem<span class="indicador-ordenacao" aria-hidden="true"></span>
+                            </button>
+                          </th>
+                          <th scope="col" data-ordenar="volume" aria-sort="none">
+                            <button type="button" class="btn-ordenar-coluna">
+                              Volume<span class="indicador-ordenacao" aria-hidden="true"></span>
+                            </button>
+                          </th>
+                          <th scope="col" data-ordenar="validade" aria-sort="none">
+                            <button type="button" class="btn-ordenar-coluna">
+                              Validade<span class="indicador-ordenacao" aria-hidden="true"></span>
+                            </button>
+                          </th>
+                          <th scope="col" data-ordenar="situacao" aria-sort="none">
+                            <button type="button" class="btn-ordenar-coluna">
+                              Situação<span class="indicador-ordenacao" aria-hidden="true"></span>
+                            </button>
+                          </th>
                         </tr>
                       </thead>
                       <tbody id="tabela-saida-bolsas"></tbody>
@@ -1253,13 +1317,41 @@
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">ID</th>
-                      <th scope="col">Data / Hora</th>
-                      <th scope="col">Funcionário</th>
-                      <th scope="col">Perfil</th>
-                      <th scope="col">Ação</th>
-                      <th scope="col">Entidade</th>
-                      <th scope="col">Registro</th>
+                      <th scope="col" data-ordenar="id" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          ID<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="data" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Data / Hora<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="funcionario" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Funcionário<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="perfil">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Perfil<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="acao" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Ação<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="entidade" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Entidade<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="registro" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Registro<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody id="lista-auditoria"></tbody>
@@ -1467,13 +1559,41 @@
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">ID</th>
-                      <th scope="col">Nome</th>
-                      <th scope="col">CPF</th>
-                      <th scope="col">E-mail</th>
-                      <th scope="col">Telefone</th>
-                      <th scope="col">Perfil</th>
-                      <th scope="col">Situação</th>
+                      <th scope="col" data-ordenar="id" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          ID<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="nome" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Nome<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="cpf" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          CPF<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="email" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          E-mail<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="telefone" aria-sort="none">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Telefone<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="perfil">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Perfil<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
+                      <th scope="col" data-ordenar="situacao">
+                        <button type="button" class="btn-ordenar-coluna">
+                          Situação<span class="indicador-ordenacao" aria-hidden="true"></span>
+                        </button>
+                      </th>
                       <th scope="col" class="col-acoes">Ações</th>
                     </tr>
                   </thead>

@@ -59,6 +59,11 @@ import {
   type NotificacaoOperacional,
   type TipoNotificacao,
 } from "./ui/index.ts";
+import {
+  compararTexto,
+  criarOrdenacaoTabela,
+  type ControleOrdenacao,
+} from "./ui/ordenacao-tabela.ts";
 
 type ViewId =
   | "visao-geral"
@@ -767,7 +772,8 @@ function atualizarTabelaDoadores(): void {
     );
   });
 
-  const pagina = paginarLista(filtrados, estado.paginaDoadores, ITENS_POR_PAGINA);
+  const ordenados = aplicarOrdenacao(ordenacao.doadores, filtrados);
+  const pagina = paginarLista(ordenados, estado.paginaDoadores, ITENS_POR_PAGINA);
   estado.paginaDoadores = pagina.paginaAtual;
 
   if (contagem) {
@@ -890,7 +896,8 @@ function atualizarTabelaBolsas(): void {
     return true;
   });
 
-  const pagina = paginarLista(filtradas, estado.paginaBolsas, ITENS_POR_PAGINA);
+  const ordenadas = aplicarOrdenacao(ordenacao.bolsas, filtradas);
+  const pagina = paginarLista(ordenadas, estado.paginaBolsas, ITENS_POR_PAGINA);
   estado.paginaBolsas = pagina.paginaAtual;
 
   if (contagem) {
@@ -918,7 +925,10 @@ function atualizarTabelaBolsas(): void {
     if (selectTipo instanceof HTMLSelectElement) {
       selectTipo.value = "";
     }
-    const disponiveisSaida = estado.bolsas.filter((b) => b.status === "disponivel");
+    const disponiveisSaida = aplicarOrdenacao(
+      ordenacao.saida,
+      estado.bolsas.filter((b) => b.status === "disponivel"),
+    );
     const indiceBolsa = disponiveisSaida.findIndex((b) => b.id === bolsa.id);
     estado.paginaSaida = indiceBolsa >= 0 ? Math.floor(indiceBolsa / ITENS_POR_PAGINA) + 1 : 1;
     estado.saidaSelecionadas.add(bolsa.id);
@@ -932,6 +942,257 @@ function atualizarTabelaBolsas(): void {
     anunciarStatus(`Página ${String(novaPagina)} de ${String(pagina.totalPaginas)} de bolsas.`);
     rolarParaListaSeNecessario("titulo-lista-bolsas");
   });
+}
+
+// ---------------------------------------------------------------------------
+// Ordenação por coluna (clique no cabeçalho; o último clique do ciclo volta ao padrão)
+// ---------------------------------------------------------------------------
+const SENTIDOS_NUMERO = ["menor para o maior", "maior para o menor"] as const;
+const SENTIDOS_DATA = ["mais antigo primeiro", "mais recente primeiro"] as const;
+const SENTIDOS_VENCIMENTO = ["vence antes primeiro", "vence depois primeiro"] as const;
+
+/** Ciclo do Perfil: Admin → Coletor → Estoquista → padrão. */
+const CICLO_PERFIL = (["admin", "coletor", "estoquista"] as const).map((p) => ({
+  valor: p,
+  rotulo: ROTULOS_PERFIL[p],
+}));
+
+function nomeFuncionarioAuditoria(r: RegistroAuditoriaDTO): string {
+  return (
+    r.funcionarioNome ??
+    (r.funcionarioId !== null ? `Funcionário #${String(r.funcionarioId)}` : "Sistema")
+  );
+}
+
+const ordenacao: {
+  doadores?: ControleOrdenacao<DoadorPublicoDTO>;
+  bolsas?: ControleOrdenacao<BolsaDTO>;
+  saida?: ControleOrdenacao<BolsaDTO>;
+  auditoria?: ControleOrdenacao<RegistroAuditoriaDTO>;
+  funcionarios?: ControleOrdenacao<FuncionarioPublicoDTO>;
+} = {};
+
+/** Ordena a lista e sincroniza os cabeçalhos da tabela (sem controle: ordem original). */
+function aplicarOrdenacao<T>(controle: ControleOrdenacao<T> | undefined, itens: readonly T[]): T[] {
+  if (!controle) return [...itens];
+  controle.atualizarCabecalhos();
+  return controle.ordenar(itens);
+}
+
+function inicializarOrdenacaoTabelas(): void {
+  ordenacao.doadores = criarOrdenacaoTabela<DoadorPublicoDTO>(
+    "lista-doadores",
+    {
+      nome: {
+        tipo: "direcional",
+        rotulo: "Nome",
+        comparar: (a, b) => compararTexto(a.nome, b.nome),
+      },
+      tipo: {
+        tipo: "direcional",
+        rotulo: "Tipo",
+        comparar: (a, b) => compararTexto(a.tipoSanguineo, b.tipoSanguineo),
+      },
+      cpf: {
+        tipo: "direcional",
+        rotulo: "CPF",
+        comparar: (a, b) => compararTexto(a.cpfMascarado, b.cpfMascarado),
+      },
+      contato: {
+        tipo: "direcional",
+        rotulo: "Contato",
+        comparar: (a, b) => compararTexto(a.contato, b.contato),
+      },
+      termo: {
+        tipo: "direcional",
+        rotulo: "Termo LGPD",
+        sentidos: SENTIDOS_DATA,
+        comparar: (a, b) => a.consentimentoEm.localeCompare(b.consentimentoEm),
+      },
+    },
+    (descricao) => {
+      estado.paginaDoadores = 1;
+      atualizarTabelaDoadores();
+      anunciarStatus(descricao);
+    },
+  );
+
+  const colunasBolsa = {
+    codigo: {
+      tipo: "direcional",
+      rotulo: "Código",
+      sentidos: SENTIDOS_NUMERO,
+      comparar: (a: BolsaDTO, b: BolsaDTO) => a.id - b.id,
+    },
+    tipo: {
+      tipo: "direcional",
+      rotulo: "Tipo",
+      comparar: (a: BolsaDTO, b: BolsaDTO) => compararTexto(a.tipo, b.tipo),
+    },
+    volume: {
+      tipo: "direcional",
+      rotulo: "Volume",
+      sentidos: SENTIDOS_NUMERO,
+      comparar: (a: BolsaDTO, b: BolsaDTO) => a.volumeMl - b.volumeMl,
+    },
+    coleta: {
+      tipo: "direcional",
+      rotulo: "Coleta",
+      sentidos: SENTIDOS_DATA,
+      comparar: (a: BolsaDTO, b: BolsaDTO) => a.dataColeta.localeCompare(b.dataColeta),
+    },
+    validade: {
+      tipo: "direcional",
+      rotulo: "Validade",
+      sentidos: SENTIDOS_DATA,
+      comparar: (a: BolsaDTO, b: BolsaDTO) => a.validade.localeCompare(b.validade),
+    },
+  } as const;
+
+  ordenacao.bolsas = criarOrdenacaoTabela<BolsaDTO>(
+    "lista-bolsas",
+    {
+      ...colunasBolsa,
+      status: {
+        tipo: "prioridade",
+        rotulo: "Status",
+        valores: [
+          { valor: "disponivel", rotulo: "Disponível" },
+          { valor: "utilizada", rotulo: "Utilizada" },
+          { valor: "descartada", rotulo: "Descartada" },
+        ],
+        obter: (b) => b.status,
+      },
+    },
+    (descricao) => {
+      estado.paginaBolsas = 1;
+      atualizarTabelaBolsas();
+      anunciarStatus(descricao);
+    },
+  );
+
+  ordenacao.saida = criarOrdenacaoTabela<BolsaDTO>(
+    "tabela-saida-bolsas",
+    {
+      codigo: { ...colunasBolsa.codigo, rotulo: "Bolsa" },
+      tipo: { ...colunasBolsa.tipo, rotulo: "Tipagem" },
+      volume: colunasBolsa.volume,
+      validade: colunasBolsa.validade,
+      situacao: {
+        tipo: "direcional",
+        rotulo: "Situação",
+        sentidos: SENTIDOS_VENCIMENTO,
+        comparar: (a, b) => a.diasParaVencer - b.diasParaVencer,
+      },
+    },
+    (descricao) => {
+      estado.paginaSaida = 1;
+      atualizarSecaoSaida();
+      anunciarStatus(descricao);
+    },
+  );
+
+  ordenacao.auditoria = criarOrdenacaoTabela<RegistroAuditoriaDTO>(
+    "lista-auditoria",
+    {
+      id: {
+        tipo: "direcional",
+        rotulo: "ID",
+        sentidos: SENTIDOS_NUMERO,
+        comparar: (a, b) => a.id - b.id,
+      },
+      data: {
+        tipo: "direcional",
+        rotulo: "Data / Hora",
+        sentidos: SENTIDOS_DATA,
+        comparar: (a, b) => a.criadoEm.localeCompare(b.criadoEm),
+      },
+      funcionario: {
+        tipo: "direcional",
+        rotulo: "Funcionário",
+        comparar: (a, b) => compararTexto(nomeFuncionarioAuditoria(a), nomeFuncionarioAuditoria(b)),
+      },
+      perfil: {
+        tipo: "prioridade",
+        rotulo: "Perfil",
+        valores: CICLO_PERFIL,
+        obter: (r) => r.funcionarioPerfil,
+      },
+      acao: {
+        tipo: "direcional",
+        rotulo: "Ação",
+        comparar: (a, b) => compararTexto(a.acao, b.acao),
+      },
+      entidade: {
+        tipo: "direcional",
+        rotulo: "Entidade",
+        comparar: (a, b) => compararTexto(a.entidade, b.entidade),
+      },
+      registro: {
+        tipo: "direcional",
+        rotulo: "Registro",
+        sentidos: SENTIDOS_NUMERO,
+        comparar: (a, b) => (a.entidadeId ?? 0) - (b.entidadeId ?? 0),
+      },
+    },
+    (descricao) => {
+      estado.paginaAuditoria = 1;
+      atualizarTabelaAuditoria();
+      anunciarStatus(descricao);
+    },
+  );
+
+  ordenacao.funcionarios = criarOrdenacaoTabela<FuncionarioPublicoDTO>(
+    "lista-funcionarios",
+    {
+      id: {
+        tipo: "direcional",
+        rotulo: "ID",
+        sentidos: SENTIDOS_NUMERO,
+        comparar: (a, b) => a.id - b.id,
+      },
+      nome: {
+        tipo: "direcional",
+        rotulo: "Nome",
+        comparar: (a, b) => compararTexto(a.nome, b.nome),
+      },
+      cpf: {
+        tipo: "direcional",
+        rotulo: "CPF",
+        comparar: (a, b) => compararTexto(a.cpfMascarado, b.cpfMascarado),
+      },
+      email: {
+        tipo: "direcional",
+        rotulo: "E-mail",
+        comparar: (a, b) => compararTexto(a.email ?? "", b.email ?? ""),
+      },
+      telefone: {
+        tipo: "direcional",
+        rotulo: "Telefone",
+        comparar: (a, b) => compararTexto(a.contato, b.contato),
+      },
+      perfil: {
+        tipo: "prioridade",
+        rotulo: "Perfil",
+        valores: CICLO_PERFIL,
+        obter: (f) => f.perfil,
+      },
+      situacao: {
+        tipo: "prioridade",
+        rotulo: "Situação",
+        valores: [
+          { valor: "ativo", rotulo: "Ativo" },
+          { valor: "inativo", rotulo: "Inativo" },
+        ],
+        obter: (f) => (f.ativo ? "ativo" : "inativo"),
+      },
+    },
+    (descricao) => {
+      estado.paginaFuncionarios = 1;
+      atualizarTabelaFuncionarios();
+      anunciarStatus(descricao);
+    },
+  );
 }
 
 function atualizarTabelaAuditoria(): void {
@@ -959,7 +1220,9 @@ function atualizarTabelaAuditoria(): void {
     return alvo.includes(termo);
   });
 
-  const pagina = paginarLista(filtrados, estado.paginaAuditoria, ITENS_POR_PAGINA);
+  const ordenados = aplicarOrdenacao(ordenacao.auditoria, filtrados);
+
+  const pagina = paginarLista(ordenados, estado.paginaAuditoria, ITENS_POR_PAGINA);
   estado.paginaAuditoria = pagina.paginaAtual;
 
   if (contagem) {
@@ -990,7 +1253,8 @@ function atualizarTabelaFuncionarios(): void {
   const paginacaoEl = document.getElementById("paginacao-funcionarios");
   if (!tbody || !estado.usuario) return;
 
-  const pagina = paginarLista(estado.funcionarios, estado.paginaFuncionarios, ITENS_POR_PAGINA);
+  const ordenados = aplicarOrdenacao(ordenacao.funcionarios, estado.funcionarios);
+  const pagina = paginarLista(ordenados, estado.paginaFuncionarios, ITENS_POR_PAGINA);
   estado.paginaFuncionarios = pagina.paginaAtual;
 
   if (contagem) {
@@ -1064,7 +1328,8 @@ function atualizarSecaoSaida(): void {
     if (!idsValidos.has(id)) estado.saidaSelecionadas.delete(id);
   }
 
-  const pagina = paginarLista(disponiveis, estado.paginaSaida, ITENS_POR_PAGINA);
+  const ordenadas = aplicarOrdenacao(ordenacao.saida, disponiveis);
+  const pagina = paginarLista(ordenadas, estado.paginaSaida, ITENS_POR_PAGINA);
   estado.paginaSaida = pagina.paginaAtual;
 
   const podeBaixar = podeBaixarBolsas(estado.usuario.perfil);
@@ -1997,6 +2262,7 @@ function configurarNavegacaoEControles(): void {
       atualizarTabelaAuditoria();
     });
   }
+  inicializarOrdenacaoTabelas();
   document.getElementById("btn-limpar-filtro-auditoria")?.addEventListener("click", () => {
     estado.buscaAuditoria = "";
     estado.filtroAuditoriaEntidade = "";

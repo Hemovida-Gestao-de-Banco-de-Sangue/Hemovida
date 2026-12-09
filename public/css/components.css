@@ -1921,6 +1921,34 @@ tbody tr:hover {
   background: var(--surface-elevated);
 }
 
+/* Cabeçalho de coluna ordenável (Auditoria) */
+.btn-ordenar-coluna {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.btn-ordenar-coluna:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.indicador-ordenacao {
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 tbody tr.linha-selecionada {
   background: var(--surface-selected);
 }
