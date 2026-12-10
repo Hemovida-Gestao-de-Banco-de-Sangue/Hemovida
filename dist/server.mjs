@@ -18,14 +18,16 @@ var ErroDominio = class extends Error {
 
 // src/server/middleware/erros.ts
 var ErroAplicacao = class extends Error {
-  constructor(status, codigo, mensagem) {
+  constructor(status, codigo, mensagem, headers) {
     super(mensagem);
     this.status = status;
     this.codigo = codigo;
+    this.headers = headers;
     this.name = "ErroAplicacao";
   }
   status;
   codigo;
+  headers;
 };
 function comErroDeDominio(acao) {
   try {
@@ -107,9 +109,9 @@ function json(dados, status = 200, extras) {
   }
   return new Response(JSON.stringify(dados), { status, headers });
 }
-function erro(status, codigo, mensagem) {
+function erro(status, codigo, mensagem, extras) {
   const corpo = { erro: { codigo, mensagem } };
-  return json(corpo, status);
+  return json(corpo, status, extras);
 }
 
 // src/server/router.ts
@@ -155,7 +157,10 @@ function criarRoteador(rotas2) {
       return aplicarCabecalhosSeguranca(respostaFallback, origemAutorizada);
     } catch (e) {
       if (e instanceof ErroAplicacao) {
-        return aplicarCabecalhosSeguranca(erro(e.status, e.codigo, e.message), origemAutorizada);
+        return aplicarCabecalhosSeguranca(
+          erro(e.status, e.codigo, e.message, e.headers),
+          origemAutorizada
+        );
       }
       console.error(
         "Erro n\xE3o tratado na rota",
@@ -1110,24 +1115,293 @@ function criarHandlersAuditoria(deps = {}) {
 }
 var handlersAuditoria = criarHandlersAuditoria();
 
+// src/server/middleware/protecao-login.ts
+import { createHash, createHmac as createHmac2 } from "node:crypto";
+var MAX_TENTATIVAS_CONTA = 5;
+var MAX_TENTATIVAS_IP = 15;
+var JANELA_TENTATIVAS_MS = 15 * 60 * 1e3;
+var DURACAO_BLOQUEIO_MS = 15 * 60 * 1e3;
+var LIMITE_ENTRADAS_MEMORIA = 5e3;
+function extrairIpCliente(req) {
+  const direto = req.headers.get("x-nf-client-connection-ip") ?? req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip");
+  if (direto && direto.trim().length > 0) {
+    return normalizarIp(direto.trim());
+  }
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (!forwarded) return null;
+  const partes = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+  const ultimo = partes.at(-1);
+  return ultimo ? normalizarIp(ultimo) : null;
+}
+function normalizarIp(ip) {
+  return ip.startsWith("::ffff:") ? ip.slice(7) : ip;
+}
+function gerarChaveHash(escopo, valorBruto) {
+  const segredo = process.env["SESSAO_SEGREDO"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  const digest = segredo ? createHmac2("sha256", segredo).update(`${escopo}:${valorBruto}`).digest("hex") : createHash("sha256").update(`hemovida:${escopo}:${valorBruto}`).digest("hex");
+  return `${escopo}:${digest}`;
+}
+function formatarMensagemBloqueio(retryAfterSegundos) {
+  const segundos = Math.max(1, Math.ceil(retryAfterSegundos));
+  if (segundos < 60) {
+    return `Muitas tentativas de login inv\xE1lidas. Aguarde ${String(segundos)} segundo(s) e tente novamente.`;
+  }
+  const minutos = Math.ceil(segundos / 60);
+  return `Muitas tentativas de login inv\xE1lidas. Aguarde ${String(minutos)} minuto(s) e tente novamente.`;
+}
+function registroExpirado(registro, janelaMs, agoraMs) {
+  if (registro.bloqueadoAteMs !== null && registro.bloqueadoAteMs > agoraMs) {
+    return false;
+  }
+  return agoraMs - registro.janelaInicioMs >= janelaMs;
+}
+function criarRepositorioTentativasMemoria(janelaMs = JANELA_TENTATIVAS_MS) {
+  const mapa = /* @__PURE__ */ new Map();
+  const podar = (agoraMs) => {
+    if (mapa.size < LIMITE_ENTRADAS_MEMORIA) return;
+    for (const [chave, reg] of mapa.entries()) {
+      if (registroExpirado(reg, janelaMs, agoraMs)) {
+        mapa.delete(chave);
+      }
+    }
+    if (mapa.size >= LIMITE_ENTRADAS_MEMORIA) {
+      const maisAntiga = mapa.keys().next().value;
+      if (maisAntiga !== void 0) mapa.delete(maisAntiga);
+    }
+  };
+  return {
+    buscar(chave, agoraMs) {
+      const reg = mapa.get(chave);
+      if (!reg) return Promise.resolve(null);
+      if (registroExpirado(reg, janelaMs, agoraMs)) {
+        mapa.delete(chave);
+        return Promise.resolve(null);
+      }
+      return Promise.resolve({ ...reg });
+    },
+    salvar(registro, agoraMs) {
+      podar(agoraMs);
+      mapa.set(registro.chave, { ...registro });
+      return Promise.resolve();
+    },
+    remover(chave) {
+      mapa.delete(chave);
+      return Promise.resolve();
+    }
+  };
+}
+var avisoFallbackEmitido = false;
+function criarRepositorioTentativasSupabase(fallback = criarRepositorioTentativasMemoria()) {
+  const lidarErroDb = (erro2) => {
+    if (!avisoFallbackEmitido) {
+      avisoFallbackEmitido = true;
+      console.warn(
+        "Fallback para mem\xF3ria na prote\xE7\xE3o de login (verifique supabase/migration_v3.sql):",
+        erro2.code ?? "ERRO_DB"
+      );
+    }
+  };
+  return {
+    async buscar(chave, agoraMs) {
+      try {
+        const { data, error } = await obterSupabaseAdmin().from("tentativas_login").select("chave, tentativas, janela_inicio, bloqueado_ate").eq("chave", chave).maybeSingle();
+        if (error) {
+          lidarErroDb(error);
+          return await fallback.buscar(chave, agoraMs);
+        }
+        if (!data) return null;
+        return {
+          chave: data.chave,
+          tentativas: data.tentativas,
+          janelaInicioMs: Date.parse(data.janela_inicio),
+          bloqueadoAteMs: data.bloqueado_ate ? Date.parse(data.bloqueado_ate) : null
+        };
+      } catch {
+        return fallback.buscar(chave, agoraMs);
+      }
+    },
+    async salvar(registro, agoraMs) {
+      try {
+        const { error } = await obterSupabaseAdmin().from("tentativas_login").upsert(
+          {
+            chave: registro.chave,
+            tentativas: registro.tentativas,
+            janela_inicio: new Date(registro.janelaInicioMs).toISOString(),
+            bloqueado_ate: registro.bloqueadoAteMs !== null ? new Date(registro.bloqueadoAteMs).toISOString() : null,
+            atualizado_em: new Date(agoraMs).toISOString()
+          },
+          { onConflict: "chave" }
+        );
+        if (error) {
+          lidarErroDb(error);
+          await fallback.salvar(registro, agoraMs);
+        }
+      } catch {
+        await fallback.salvar(registro, agoraMs);
+      }
+    },
+    async remover(chave) {
+      try {
+        const { error } = await obterSupabaseAdmin().from("tentativas_login").delete().eq("chave", chave);
+        if (error) {
+          lidarErroDb(error);
+          await fallback.remover(chave);
+        }
+      } catch {
+        await fallback.remover(chave);
+      }
+    }
+  };
+}
+function criarRepositorioPadrao(janelaMs) {
+  const memoria = criarRepositorioTentativasMemoria(janelaMs);
+  if (process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+    return criarRepositorioTentativasSupabase(memoria);
+  }
+  return memoria;
+}
+function criarProtecaoLogin(opcoes = {}) {
+  const agora = opcoes.agora ?? (() => Date.now());
+  const maxConta = opcoes.maxTentativasConta ?? MAX_TENTATIVAS_CONTA;
+  const maxIp = opcoes.maxTentativasIp ?? MAX_TENTATIVAS_IP;
+  const janelaMs = opcoes.janelaMs ?? JANELA_TENTATIVAS_MS;
+  const bloqueioMs = opcoes.bloqueioMs ?? DURACAO_BLOQUEIO_MS;
+  const repo = opcoes.repositorio ?? criarRepositorioPadrao(janelaMs);
+  const lerEstado = async (chave, agoraMs) => {
+    const reg = await repo.buscar(chave, agoraMs);
+    if (!reg) return null;
+    if (registroExpirado(reg, janelaMs, agoraMs)) {
+      await repo.remover(chave);
+      return null;
+    }
+    return reg;
+  };
+  const incrementar = async (chave, limite, agoraMs) => {
+    const atual = await lerEstado(chave, agoraMs);
+    const dentroDaJanela = atual !== null && agoraMs - atual.janelaInicioMs < janelaMs;
+    const tentativas = dentroDaJanela ? atual.tentativas + 1 : 1;
+    const janelaInicioMs = dentroDaJanela ? atual.janelaInicioMs : agoraMs;
+    const bloqueadoAteAtual = atual?.bloqueadoAteMs ?? null;
+    const jaBloqueado = bloqueadoAteAtual !== null && bloqueadoAteAtual > agoraMs;
+    const atingiuLimite = tentativas >= limite;
+    const bloqueadoAteMs = jaBloqueado ? bloqueadoAteAtual : atingiuLimite ? agoraMs + bloqueioMs : null;
+    await repo.salvar({ chave, tentativas, janelaInicioMs, bloqueadoAteMs }, agoraMs);
+    return {
+      bloqueadoAgora: !jaBloqueado && atingiuLimite,
+      retryAfterSegundos: bloqueadoAteMs !== null ? Math.max(1, Math.ceil((bloqueadoAteMs - agoraMs) / 1e3)) : 0,
+      tentativas
+    };
+  };
+  return {
+    async verificarBloqueio(email, req) {
+      const agoraMs = agora();
+      const chaveConta = gerarChaveHash("conta", email.trim().toLowerCase());
+      const regConta = await lerEstado(chaveConta, agoraMs);
+      if (regConta && regConta.bloqueadoAteMs !== null && regConta.bloqueadoAteMs > agoraMs) {
+        return {
+          bloqueado: true,
+          retryAfterSegundos: Math.max(1, Math.ceil((regConta.bloqueadoAteMs - agoraMs) / 1e3)),
+          escopo: "conta"
+        };
+      }
+      const ip = extrairIpCliente(req);
+      if (ip) {
+        const regIp = await lerEstado(gerarChaveHash("ip", ip), agoraMs);
+        if (regIp && regIp.bloqueadoAteMs !== null && regIp.bloqueadoAteMs > agoraMs) {
+          return {
+            bloqueado: true,
+            retryAfterSegundos: Math.max(1, Math.ceil((regIp.bloqueadoAteMs - agoraMs) / 1e3)),
+            escopo: "ip"
+          };
+        }
+      }
+      return { bloqueado: false, retryAfterSegundos: 0 };
+    },
+    async registrarFalha(email, req) {
+      const agoraMs = agora();
+      const chaveConta = gerarChaveHash("conta", email.trim().toLowerCase());
+      const resConta = await incrementar(chaveConta, maxConta, agoraMs);
+      const ip = extrairIpCliente(req);
+      let resIp = { bloqueadoAgora: false, retryAfterSegundos: 0, tentativas: 0 };
+      if (ip) {
+        resIp = await incrementar(gerarChaveHash("ip", ip), maxIp, agoraMs);
+      }
+      return {
+        bloqueadoAgora: resConta.bloqueadoAgora || resIp.bloqueadoAgora,
+        retryAfterSegundos: Math.max(resConta.retryAfterSegundos, resIp.retryAfterSegundos),
+        tentativasRestantesConta: Math.max(0, maxConta - resConta.tentativas)
+      };
+    },
+    async registrarSucesso(email) {
+      const chaveConta = gerarChaveHash("conta", email.trim().toLowerCase());
+      await repo.remover(chaveConta);
+    }
+  };
+}
+
 // src/server/middleware/validacao.ts
 var LIMITE_PAYLOAD_BYTES = 16384;
 async function lerObjetoJson(req) {
   const contentType = req.headers.get("content-type") ?? "";
-  if (contentType.length > 0 && !contentType.toLowerCase().includes("application/json")) {
+  if (contentType.length > 0 && !/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
     throw new ErroAplicacao(
       415,
       "CONTENT_TYPE_INVALIDO",
       "O cabe\xE7alho Content-Type deve ser application/json."
     );
   }
-  const texto = await req.text();
-  if (new TextEncoder().encode(texto).byteLength > LIMITE_PAYLOAD_BYTES) {
-    throw new ErroAplicacao(
-      413,
-      "PAYLOAD_MUITO_GRANDE",
-      "O corpo da requisi\xE7\xE3o excede o limite permitido."
-    );
+  const contentLength = req.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) {
+      throw new ErroAplicacao(
+        400,
+        "CONTENT_LENGTH_INVALIDO",
+        "O cabe\xE7alho Content-Length \xE9 inv\xE1lido."
+      );
+    }
+    if (Number(contentLength) > LIMITE_PAYLOAD_BYTES) {
+      throw new ErroAplicacao(
+        413,
+        "PAYLOAD_MUITO_GRANDE",
+        "O corpo da requisi\xE7\xE3o excede o limite permitido."
+      );
+    }
+  }
+  const reader = req.body?.getReader();
+  if (!reader) {
+    throw new ErroAplicacao(400, "JSON_INVALIDO", "O corpo da requisi\xE7\xE3o deve conter JSON v\xE1lido.");
+  }
+  const partes = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > LIMITE_PAYLOAD_BYTES) {
+        await reader.cancel().catch(() => void 0);
+        throw new ErroAplicacao(
+          413,
+          "PAYLOAD_MUITO_GRANDE",
+          "O corpo da requisi\xE7\xE3o excede o limite permitido."
+        );
+      }
+      partes.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const parte of partes) {
+    bytes.set(parte, offset);
+    offset += parte.byteLength;
+  }
+  let texto;
+  try {
+    texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new ErroAplicacao(400, "JSON_INVALIDO", "O corpo da requisi\xE7\xE3o deve conter UTF-8 v\xE1lido.");
   }
   let valor;
   try {
@@ -1195,11 +1469,25 @@ async function registrarEventoSupabase(funcionarioId, acao) {
 async function revogarSessaoSupabase(token) {
   await obterSupabaseAdmin().auth.admin.signOut(token, "local");
 }
+async function registrarBloqueioSupabase() {
+  if (!process.env["SUPABASE_URL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"]) return;
+  try {
+    await registrarAuditoria({
+      funcionarioId: null,
+      acao: "LOGIN_BLOQUEADO",
+      entidade: "auth",
+      entidadeId: null
+    });
+  } catch {
+  }
+}
 function criarHandlersAuth(deps = {}) {
   const autenticarCredenciais = deps.autenticarCredenciais ?? autenticarCredenciaisSupabase;
   const buscarFuncionario = deps.buscarFuncionario ?? buscarFuncionarioSupabase;
   const registrarEvento = deps.registrarEvento ?? registrarEventoSupabase;
   const revogarSessao = deps.revogarSessao ?? revogarSessaoSupabase;
+  const protecaoLogin = deps.protecaoLogin ?? criarProtecaoLogin();
+  const registrarBloqueio = deps.registrarBloqueio ?? registrarBloqueioSupabase;
   const login = async ({ req }) => {
     const corpo = await lerObjetoJson(req);
     const emailBruto = typeof corpo["email"] === "string" ? corpo["email"].trim().toLowerCase() : "";
@@ -1211,10 +1499,36 @@ function criarHandlersAuth(deps = {}) {
         "Informe e-mail institucional e senha v\xE1lidos."
       );
     }
+    const bloqueio = await protecaoLogin.verificarBloqueio(emailBruto, req);
+    if (bloqueio.bloqueado) {
+      throw new ErroAplicacao(
+        429,
+        "MUITAS_TENTATIVAS",
+        formatarMensagemBloqueio(bloqueio.retryAfterSegundos),
+        { "Retry-After": String(bloqueio.retryAfterSegundos) }
+      );
+    }
     const sessao = await autenticarCredenciais(emailBruto, senha);
     if (!sessao) {
+      const falha = await protecaoLogin.registrarFalha(emailBruto, req);
+      if (falha.bloqueadoAgora) {
+        await registrarBloqueio();
+        throw new ErroAplicacao(
+          401,
+          "CREDENCIAIS_INVALIDAS",
+          "E-mail ou senha inv\xE1lidos. Limite de tentativas atingido; aguarde antes de tentar novamente."
+        );
+      }
+      if (falha.tentativasRestantesConta > 0 && falha.tentativasRestantesConta <= 2) {
+        throw new ErroAplicacao(
+          401,
+          "CREDENCIAIS_INVALIDAS",
+          `E-mail ou senha inv\xE1lidos. Restam ${String(falha.tentativasRestantesConta)} tentativa(s) antes do bloqueio tempor\xE1rio.`
+        );
+      }
       throw new ErroAplicacao(401, "CREDENCIAIS_INVALIDAS", "E-mail ou senha inv\xE1lidos.");
     }
+    await protecaoLogin.registrarSucesso(emailBruto);
     const funcionario = await buscarFuncionario(sessao.userId);
     if (!funcionario) {
       throw new ErroAplicacao(
@@ -2615,9 +2929,13 @@ async function responderApi(req, res, url, rotear) {
       throw erro2;
     }
   }
+  const headers = converterHeaders(req.headers);
+  if (!headers.has("x-forwarded-for") && req.socket.remoteAddress) {
+    headers.set("x-forwarded-for", req.socket.remoteAddress);
+  }
   const init = {
     method: metodo,
-    headers: converterHeaders(req.headers)
+    headers
   };
   if (corpo !== void 0) {
     init.body = new Blob([corpo]);

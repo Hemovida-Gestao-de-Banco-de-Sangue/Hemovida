@@ -71,10 +71,49 @@ const form = document.getElementById("form-login");
 const alerta = document.getElementById("alerta-login");
 const btnEntrar = document.getElementById("btn-entrar");
 
+let bloqueioIntervalId: number | null = null;
+let bloqueioAteMs = 0;
+
+function formatarContagem(segundos: number): string {
+  const min = Math.floor(segundos / 60);
+  const seg = segundos % 60;
+  return `${String(min).padStart(2, "0")}:${String(seg).padStart(2, "0")}`;
+}
+
+function iniciarContagemBloqueio(segundos: number): void {
+  if (!(btnEntrar instanceof HTMLButtonElement)) return;
+  if (bloqueioIntervalId !== null) {
+    window.clearInterval(bloqueioIntervalId);
+    bloqueioIntervalId = null;
+  }
+
+  bloqueioAteMs = Date.now() + segundos * 1000;
+  const atualizar = (): void => {
+    const restantes = Math.ceil((bloqueioAteMs - Date.now()) / 1000);
+    if (restantes <= 0) {
+      if (bloqueioIntervalId !== null) {
+        window.clearInterval(bloqueioIntervalId);
+        bloqueioIntervalId = null;
+      }
+      bloqueioAteMs = 0;
+      btnEntrar.disabled = false;
+      btnEntrar.textContent = "Login";
+      return;
+    }
+    btnEntrar.disabled = true;
+    btnEntrar.textContent = `Bloqueado (${formatarContagem(restantes)})`;
+  };
+
+  atualizar();
+  bloqueioIntervalId = window.setInterval(atualizar, 1000);
+}
+
 if (form instanceof HTMLFormElement && alerta) {
   vincularLimpezaErroAoEditar(form);
   form.addEventListener("submit", (evento) => {
     evento.preventDefault();
+    if (Date.now() < bloqueioAteMs) return;
+
     void (async () => {
       limparErrosFormulario(form);
       ocultarAlertaBanner(alerta);
@@ -114,8 +153,11 @@ if (form instanceof HTMLFormElement && alerta) {
       } catch (erro: unknown) {
         const mensagem = erro instanceof ErroHttp ? erro.message : "Erro ao conectar ao servidor.";
         exibirAlertaBanner(alerta, "erro", mensagem, true);
+        if (erro instanceof ErroHttp && erro.status === 429 && erro.retryAfterSegundos) {
+          iniciarContagemBloqueio(erro.retryAfterSegundos);
+        }
       } finally {
-        if (btnEntrar instanceof HTMLButtonElement) {
+        if (btnEntrar instanceof HTMLButtonElement && Date.now() >= bloqueioAteMs) {
           btnEntrar.disabled = false;
           btnEntrar.textContent = "Login";
         }

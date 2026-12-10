@@ -132,9 +132,14 @@ async function responderApi(
     }
   }
 
+  const headers = converterHeaders(req.headers);
+  if (!headers.has("x-forwarded-for") && req.socket.remoteAddress) {
+    headers.set("x-forwarded-for", req.socket.remoteAddress);
+  }
+
   const init: RequestInit = {
     method: metodo,
-    headers: converterHeaders(req.headers),
+    headers,
   };
   if (corpo !== undefined) {
     init.body = new Blob([corpo]);

@@ -18,6 +18,11 @@ import {
   type ValidadorSessao,
 } from "../middleware/auth.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
+import {
+  criarProtecaoLogin,
+  formatarMensagemBloqueio,
+  type ProtecaoLogin,
+} from "../middleware/protecao-login.ts";
 import { lerObjetoJson } from "../middleware/validacao.ts";
 import { buscarFuncionarioPorAuthUserId, registrarAuditoria } from "../repositories/index.ts";
 import { json } from "../respostas.ts";
@@ -34,6 +39,8 @@ export interface DependenciasAuthHandlers {
   registrarEvento?: (funcionarioId: number, acao: AcaoAuditoriaAuth) => Promise<void>;
   /** Revoga a sessão no Supabase Auth (logout definitivo). */
   revogarSessao?: (token: string) => Promise<void>;
+  protecaoLogin?: ProtecaoLogin;
+  registrarBloqueio?: () => Promise<void>;
   validadorSessao?: ValidadorSessao;
 }
 
@@ -92,11 +99,27 @@ async function revogarSessaoSupabase(token: string): Promise<void> {
   await obterSupabaseAdmin().auth.admin.signOut(token, "local");
 }
 
+async function registrarBloqueioSupabase(): Promise<void> {
+  if (!process.env["SUPABASE_URL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"]) return;
+  try {
+    await registrarAuditoria({
+      funcionarioId: null,
+      acao: "LOGIN_BLOQUEADO",
+      entidade: "auth",
+      entidadeId: null,
+    });
+  } catch {
+    // Falha de auditoria não deve mascarar o erro de autenticação/bloqueio.
+  }
+}
+
 export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
   const autenticarCredenciais = deps.autenticarCredenciais ?? autenticarCredenciaisSupabase;
   const buscarFuncionario = deps.buscarFuncionario ?? buscarFuncionarioSupabase;
   const registrarEvento = deps.registrarEvento ?? registrarEventoSupabase;
   const revogarSessao = deps.revogarSessao ?? revogarSessaoSupabase;
+  const protecaoLogin = deps.protecaoLogin ?? criarProtecaoLogin();
+  const registrarBloqueio = deps.registrarBloqueio ?? registrarBloqueioSupabase;
 
   const login: Handler = async ({ req }) => {
     const corpo = await lerObjetoJson(req);
@@ -112,10 +135,38 @@ export function criarHandlersAuth(deps: DependenciasAuthHandlers = {}) {
       );
     }
 
+    const bloqueio = await protecaoLogin.verificarBloqueio(emailBruto, req);
+    if (bloqueio.bloqueado) {
+      throw new ErroAplicacao(
+        429,
+        "MUITAS_TENTATIVAS",
+        formatarMensagemBloqueio(bloqueio.retryAfterSegundos),
+        { "Retry-After": String(bloqueio.retryAfterSegundos) },
+      );
+    }
+
     const sessao = await autenticarCredenciais(emailBruto, senha);
     if (!sessao) {
+      const falha = await protecaoLogin.registrarFalha(emailBruto, req);
+      if (falha.bloqueadoAgora) {
+        await registrarBloqueio();
+        throw new ErroAplicacao(
+          401,
+          "CREDENCIAIS_INVALIDAS",
+          "E-mail ou senha inválidos. Limite de tentativas atingido; aguarde antes de tentar novamente.",
+        );
+      }
+      if (falha.tentativasRestantesConta > 0 && falha.tentativasRestantesConta <= 2) {
+        throw new ErroAplicacao(
+          401,
+          "CREDENCIAIS_INVALIDAS",
+          `E-mail ou senha inválidos. Restam ${String(falha.tentativasRestantesConta)} tentativa(s) antes do bloqueio temporário.`,
+        );
+      }
       throw new ErroAplicacao(401, "CREDENCIAIS_INVALIDAS", "E-mail ou senha inválidos.");
     }
+
+    await protecaoLogin.registrarSucesso(emailBruto);
 
     const funcionario = await buscarFuncionario(sessao.userId);
     if (!funcionario) {

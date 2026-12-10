@@ -77,7 +77,10 @@ export function criarRoteador(rotas: readonly Rota[]): (req: Request) => Promise
       return aplicarCabecalhosSeguranca(respostaFallback, origemAutorizada);
     } catch (e) {
       if (e instanceof ErroAplicacao) {
-        return aplicarCabecalhosSeguranca(erro(e.status, e.codigo, e.message), origemAutorizada);
+        return aplicarCabecalhosSeguranca(
+          erro(e.status, e.codigo, e.message, e.headers),
+          origemAutorizada,
+        );
       }
       // Detalhes só no log do servidor; nunca dados pessoais.
       console.error(

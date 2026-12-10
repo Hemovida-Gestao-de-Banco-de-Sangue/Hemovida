@@ -23,7 +23,12 @@ export function json(dados: unknown, status = 200, extras?: HeadersInit): Respon
   return new Response(JSON.stringify(dados), { status, headers });
 }
 
-export function erro(status: number, codigo: string, mensagem: string): Response {
+export function erro(
+  status: number,
+  codigo: string,
+  mensagem: string,
+  extras?: HeadersInit,
+): Response {
   const corpo: ErroApi = { erro: { codigo, mensagem } };
-  return json(corpo, status);
+  return json(corpo, status, extras);
 }

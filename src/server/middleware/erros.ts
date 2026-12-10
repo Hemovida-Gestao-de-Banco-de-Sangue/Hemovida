@@ -6,6 +6,7 @@ export class ErroAplicacao extends Error {
     public readonly status: number,
     public readonly codigo: string,
     mensagem: string,
+    public readonly headers?: HeadersInit,
   ) {
     super(mensagem);
     this.name = "ErroAplicacao";

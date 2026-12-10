@@ -28,13 +28,27 @@ import type { MotivoFimSessao, RenovarSessaoResponseDTO } from "../shared/sessao
 export class ErroHttp extends Error {
   public readonly status: number;
   public readonly codigo: string;
+  public readonly retryAfterSegundos: number | undefined;
 
-  public constructor(status: number, codigo: string, mensagem: string) {
+  public constructor(
+    status: number,
+    codigo: string,
+    mensagem: string,
+    retryAfterSegundos?: number,
+  ) {
     super(mensagem);
     this.name = "ErroHttp";
     this.status = status;
     this.codigo = codigo;
+    this.retryAfterSegundos = retryAfterSegundos;
   }
+}
+
+function lerRetryAfterSegundos(res: Response): number | undefined {
+  const bruto = res.headers.get("Retry-After");
+  if (!bruto || !/^\d+$/.test(bruto.trim())) return undefined;
+  const segundos = Number(bruto.trim());
+  return Number.isFinite(segundos) && segundos > 0 ? segundos : undefined;
 }
 
 /**
@@ -78,7 +92,7 @@ async function requisicao<T>(caminho: string, init: RequestInit = {}): Promise<T
     } catch {
       // Mantém mensagem genérica quando a resposta não é JSON.
     }
-    const erroHttp = new ErroHttp(res.status, codigo, mensagem);
+    const erroHttp = new ErroHttp(res.status, codigo, mensagem, lerRetryAfterSegundos(res));
     if (
       res.status === 401 &&
       tratadorSessaoInvalida &&

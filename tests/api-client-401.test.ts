@@ -50,4 +50,24 @@ describe("api-client — tratamento global de 401", () => {
     await expect(api.listarDoadores()).rejects.toBeInstanceOf(ErroHttp);
     expect(tratador).not.toHaveBeenCalled();
   });
+
+  it("extrai Retry-After em segundos quando a API retorna 429", async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ erro: { codigo: "MUITAS_TENTATIVAS", mensagem: "Aguarde." } }),
+          {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "900" },
+          },
+        ),
+      ),
+    );
+
+    await expect(api.login({ email: "a@hemovida.org", senha: "x" })).rejects.toMatchObject({
+      status: 429,
+      codigo: "MUITAS_TENTATIVAS",
+      retryAfterSegundos: 900,
+    });
+  });
 });

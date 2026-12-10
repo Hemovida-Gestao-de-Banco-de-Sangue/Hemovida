@@ -175,6 +175,30 @@ export interface SupabaseDatabase {
         };
         Relationships: [];
       };
+      tentativas_login: {
+        Row: {
+          chave: string;
+          tentativas: number;
+          janela_inicio: string;
+          bloqueado_ate: string | null;
+          atualizado_em: string;
+        };
+        Insert: {
+          chave: string;
+          tentativas?: number;
+          janela_inicio: string;
+          bloqueado_ate?: string | null;
+          atualizado_em?: string;
+        };
+        Update: {
+          chave?: string;
+          tentativas?: number;
+          janela_inicio?: string;
+          bloqueado_ate?: string | null;
+          atualizado_em?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
