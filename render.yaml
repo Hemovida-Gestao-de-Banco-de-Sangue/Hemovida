@@ -3,7 +3,7 @@ services:
     name: hemovida
     runtime: node
     plan: free
-    branch: feature/deploy-render
+    branch: main
     buildCommand: npm ci && npm run build:render
     startCommand: npm start
     healthCheckPath: /api/saude

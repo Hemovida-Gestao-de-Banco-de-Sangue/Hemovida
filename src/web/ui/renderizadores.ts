@@ -62,6 +62,24 @@ export function paginarLista<T>(
   };
 }
 
+function criarBotaoPaginacao(
+  rotulo: string,
+  ariaLabel: string,
+  desabilitado: boolean,
+  aoClicar: () => void,
+): HTMLButtonElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn btn-primario btn-sm";
+  btn.textContent = rotulo;
+  btn.setAttribute("aria-label", ariaLabel);
+  btn.disabled = desabilitado;
+  btn.addEventListener("click", () => {
+    if (!btn.disabled) aoClicar();
+  });
+  return btn;
+}
+
 export function renderizarPaginacao(
   container: HTMLElement | null,
   paginacao: Pick<
@@ -88,15 +106,20 @@ export function renderizarPaginacao(
   const controles = document.createElement("div");
   controles.className = "paginacao-controles";
 
-  const btnAnterior = document.createElement("button");
-  btnAnterior.type = "button";
-  btnAnterior.className = "btn btn-primario btn-sm";
-  btnAnterior.textContent = "← Anterior";
-  btnAnterior.disabled = paginacao.paginaAtual <= 1;
-  btnAnterior.addEventListener("click", () => {
-    if (paginacao.paginaAtual > 1) {
-      aoMudarPagina(paginacao.paginaAtual - 1);
-    }
+  const naPrimeira = paginacao.paginaAtual <= 1;
+  const naUltima = paginacao.paginaAtual >= paginacao.totalPaginas;
+
+  const btnInicio = criarBotaoPaginacao(
+    "« Início",
+    "Ir para o início da lista (página 1)",
+    naPrimeira,
+    () => {
+      aoMudarPagina(1);
+    },
+  );
+
+  const btnAnterior = criarBotaoPaginacao("← Anterior", "Página anterior", naPrimeira, () => {
+    aoMudarPagina(paginacao.paginaAtual - 1);
   });
 
   const indicador = document.createElement("span");
@@ -104,18 +127,20 @@ export function renderizarPaginacao(
   indicador.setAttribute("aria-live", "polite");
   indicador.textContent = `Página ${String(paginacao.paginaAtual)} de ${String(paginacao.totalPaginas)}`;
 
-  const btnProximo = document.createElement("button");
-  btnProximo.type = "button";
-  btnProximo.className = "btn btn-primario btn-sm";
-  btnProximo.textContent = "Próximo →";
-  btnProximo.disabled = paginacao.paginaAtual >= paginacao.totalPaginas;
-  btnProximo.addEventListener("click", () => {
-    if (paginacao.paginaAtual < paginacao.totalPaginas) {
-      aoMudarPagina(paginacao.paginaAtual + 1);
-    }
+  const btnProximo = criarBotaoPaginacao("Próximo →", "Próxima página", naUltima, () => {
+    aoMudarPagina(paginacao.paginaAtual + 1);
   });
 
-  controles.append(btnAnterior, indicador, btnProximo);
+  const btnFim = criarBotaoPaginacao(
+    "Fim »",
+    `Ir para o fim da lista (página ${String(paginacao.totalPaginas)})`,
+    naUltima,
+    () => {
+      aoMudarPagina(paginacao.totalPaginas);
+    },
+  );
+
+  controles.append(btnInicio, btnAnterior, indicador, btnProximo, btnFim);
   container.append(info, controles);
 }
 

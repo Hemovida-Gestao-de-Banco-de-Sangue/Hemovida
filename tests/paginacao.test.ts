@@ -1,5 +1,44 @@
-import { describe, expect, it } from "vitest";
-import { ITENS_POR_PAGINA, paginarLista } from "../src/web/ui/renderizadores.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ITENS_POR_PAGINA,
+  paginarLista,
+  renderizarPaginacao,
+} from "../src/web/ui/renderizadores.ts";
+
+class ElementoMock {
+  public className = "";
+  public textContent = "";
+  public type = "";
+  public disabled = false;
+  public hidden = false;
+  public children: ElementoMock[] = [];
+  public attributes = new Map<string, string>();
+  private listeners = new Map<string, Array<() => void>>();
+
+  public constructor(public readonly tagName: string) {}
+
+  public setAttribute(nome: string, valor: string): void {
+    this.attributes.set(nome, valor);
+  }
+
+  public addEventListener(evento: string, fn: () => void): void {
+    const lista = this.listeners.get(evento) ?? [];
+    lista.push(fn);
+    this.listeners.set(evento, lista);
+  }
+
+  public append(...nos: ElementoMock[]): void {
+    this.children.push(...nos);
+  }
+
+  public replaceChildren(...nos: ElementoMock[]): void {
+    this.children = [...nos];
+  }
+
+  public clicar(): void {
+    for (const fn of this.listeners.get("click") ?? []) fn();
+  }
+}
 
 describe("paginarLista", () => {
   it("usa 20 itens por página como padrão", () => {
@@ -49,5 +88,85 @@ describe("paginarLista", () => {
     expect(vazia.totalPaginas).toBe(1);
     expect(vazia.inicio).toBe(0);
     expect(vazia.fim).toBe(0);
+  });
+});
+
+describe("renderizarPaginacao", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", {
+      createElement: (tag: string) => new ElementoMock(tag),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function botoesDe(container: ElementoMock): ElementoMock[] {
+    const controles = container.children[1];
+    return (controles?.children ?? []).filter((el) => el.tagName === "button");
+  }
+
+  it("renderiza botões Início, Anterior, Próximo e Fim e navega ao início e ao fim", () => {
+    const container = new ElementoMock("div");
+    const aoMudar = vi.fn();
+
+    renderizarPaginacao(
+      container as unknown as HTMLElement,
+      { paginaAtual: 4, totalPaginas: 10, totalItens: 200, inicio: 61, fim: 80 },
+      "doador(es)",
+      aoMudar,
+    );
+
+    expect(container.hidden).toBe(false);
+    const [btnInicio, btnAnterior, btnProximo, btnFim] = botoesDe(container);
+    expect(btnInicio?.textContent).toBe("« Início");
+    expect(btnAnterior?.textContent).toBe("← Anterior");
+    expect(btnProximo?.textContent).toBe("Próximo →");
+    expect(btnFim?.textContent).toBe("Fim »");
+
+    expect(btnInicio?.disabled).toBe(false);
+    expect(btnAnterior?.disabled).toBe(false);
+    expect(btnProximo?.disabled).toBe(false);
+    expect(btnFim?.disabled).toBe(false);
+
+    btnInicio?.clicar();
+    btnAnterior?.clicar();
+    btnProximo?.clicar();
+    btnFim?.clicar();
+    expect(aoMudar.mock.calls).toEqual([[1], [3], [5], [10]]);
+  });
+
+  it("desabilita Início/Anterior na primeira página e Próximo/Fim na última", () => {
+    const container = new ElementoMock("div");
+    const aoMudar = vi.fn();
+
+    renderizarPaginacao(
+      container as unknown as HTMLElement,
+      { paginaAtual: 1, totalPaginas: 5, totalItens: 95, inicio: 1, fim: 20 },
+      "bolsa(s)",
+      aoMudar,
+    );
+    let [btnInicio, btnAnterior, btnProximo, btnFim] = botoesDe(container);
+    expect(btnInicio?.disabled).toBe(true);
+    expect(btnAnterior?.disabled).toBe(true);
+    expect(btnProximo?.disabled).toBe(false);
+    expect(btnFim?.disabled).toBe(false);
+    btnInicio?.clicar();
+    expect(aoMudar).not.toHaveBeenCalled();
+
+    renderizarPaginacao(
+      container as unknown as HTMLElement,
+      { paginaAtual: 5, totalPaginas: 5, totalItens: 95, inicio: 81, fim: 95 },
+      "bolsa(s)",
+      aoMudar,
+    );
+    [btnInicio, btnAnterior, btnProximo, btnFim] = botoesDe(container);
+    expect(btnInicio?.disabled).toBe(false);
+    expect(btnAnterior?.disabled).toBe(false);
+    expect(btnProximo?.disabled).toBe(true);
+    expect(btnFim?.disabled).toBe(true);
+    btnFim?.clicar();
+    expect(aoMudar).not.toHaveBeenCalled();
   });
 });
