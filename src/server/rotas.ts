@@ -7,21 +7,21 @@
  *   POST   /api/auth/logout            público / logado (limpa cookie e revoga token)
  *   POST   /api/auth/refresh           todos os logados (renova prazo de inatividade)
  *   GET    /api/auth/me                todos os logados
- *   GET    /api/doadores               admin, coletor
- *   POST   /api/doadores               admin, coletor (exige consentimento LGPD)
- *   PATCH  /api/doadores/:id           admin (retificação cadastral)
- *   GET    /api/doadores/:id/dados     admin (LGPD art. 18 — exportação)
- *   DELETE /api/doadores/:id/dados     admin (LGPD art. 18 — anonimização)
- *   GET    /api/bolsas                 admin, coletor, estoquista (agrupamento por tipo)
- *   POST   /api/bolsas                 admin, coletor
- *   PATCH  /api/bolsas/:id/baixar      admin, estoquista
- *   GET    /api/estoque                admin, coletor, estoquista
+ *   GET    /api/doadores               admin, coletor, gestor
+ *   POST   /api/doadores               admin, coletor, gestor (exige consentimento LGPD)
+ *   PATCH  /api/doadores/:id           admin, gestor (retificação cadastral)
+ *   GET    /api/doadores/:id/dados     admin, gestor (LGPD art. 18 — exportação)
+ *   DELETE /api/doadores/:id/dados     admin, gestor (LGPD art. 18 — anonimização)
+ *   GET    /api/bolsas                 admin, coletor, estoquista, gestor (agrupamento por tipo)
+ *   POST   /api/bolsas                 admin, coletor, gestor
+ *   PATCH  /api/bolsas/:id/baixar      admin, estoquista, gestor
+ *   GET    /api/estoque                admin, coletor, estoquista, gestor
  *   GET    /api/auditoria              admin, gestor
  *   GET    /api/funcionarios           admin
  *   POST   /api/funcionarios           admin
  *   PATCH  /api/funcionarios/:id       admin
  *   PATCH  /api/funcionarios/:id/ativo admin
- *   GET    /api/configuracoes/limites  admin, coletor, estoquista
+ *   GET    /api/configuracoes/limites  admin, coletor, estoquista, gestor
  *   PUT    /api/configuracoes/limites  admin
  */
 import { handlersAuditoria } from "./handlers/auditoria.ts";

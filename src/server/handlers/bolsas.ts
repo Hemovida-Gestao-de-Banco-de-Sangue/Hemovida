@@ -2,8 +2,8 @@
  * DONO: P1 (handlers; chamam services do P3).
  * Endpoints de bolsas de sangue:
  *   GET   /api/bolsas            (todos os logados — agrupadas por tipo)
- *   POST  /api/bolsas            (admin, coletor — registra coleta)
- *   PATCH /api/bolsas/:id/baixar (admin, estoquista — baixa por cirurgia ou descarte)
+ *   POST  /api/bolsas            (admin, coletor, gestor — registra coleta)
+ *   PATCH /api/bolsas/:id/baixar (admin, estoquista, gestor — baixa por cirurgia ou descarte)
  */
 import { autenticarRequisicao, exigirPerfis, type ValidadorSessao } from "../middleware/auth.ts";
 import { lerObjetoJson, validarIdPositivo } from "../middleware/validacao.ts";
@@ -40,7 +40,7 @@ export function criarHandlersBolsas(deps: DependenciasBolsasHandlers = {}) {
 
   const registrar: Handler = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const corpo = await lerObjetoJson(req);
     const bolsa = await service.registrarBolsa(corpo, funcionario);
     return json({ bolsa }, 201);
@@ -48,7 +48,7 @@ export function criarHandlersBolsas(deps: DependenciasBolsasHandlers = {}) {
 
   const baixar: Handler = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "estoquista"]);
+    exigirPerfis(funcionario, ["admin", "estoquista", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const corpo = await lerObjetoJson(req);
     const bolsa = await service.baixarBolsa(id, corpo, funcionario);

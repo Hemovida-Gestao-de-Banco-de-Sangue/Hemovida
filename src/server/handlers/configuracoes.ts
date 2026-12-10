@@ -1,7 +1,7 @@
 /**
  * DONO: P1 (handlers; chamam services do P3).
  * Endpoints de configuração de limites das bolsas de sangue:
- *   GET /api/configuracoes/limites (admin, coletor, estoquista)
+ *   GET /api/configuracoes/limites (admin, coletor, estoquista, gestor)
  *   PUT /api/configuracoes/limites (exclusivo admin)
  */
 import { autenticarRequisicao, exigirPerfis, type ValidadorSessao } from "../middleware/auth.ts";
@@ -32,7 +32,7 @@ export function criarHandlersConfiguracoes(deps: DependenciasConfiguracoesHandle
 
   const obterLimites: Handler = async ({ req }) => {
     const ator = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(ator, ["admin", "coletor", "estoquista"]);
+    exigirPerfis(ator, ["admin", "coletor", "estoquista", "gestor"]);
     const limites = await service.obterLimites(ator);
     return json({ limites }, 200);
   };

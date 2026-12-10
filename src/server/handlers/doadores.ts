@@ -1,11 +1,11 @@
 /**
  * DONO: P1 (handlers; chamam services do P3).
  * Endpoints de doadores e direitos do titular LGPD Art. 18:
- *   GET    /api/doadores            (admin, coletor)
- *   POST   /api/doadores            (admin, coletor; exige consentimento LGPD)
- *   PATCH  /api/doadores/:id        (admin; retificação cadastral com auditoria)
- *   GET    /api/doadores/:id/dados  (admin; exportação LGPD)
- *   DELETE /api/doadores/:id/dados  (admin; anonimização LGPD)
+ *   GET    /api/doadores            (admin, coletor, gestor)
+ *   POST   /api/doadores            (admin, coletor, gestor; exige consentimento LGPD)
+ *   PATCH  /api/doadores/:id        (admin, gestor; retificação cadastral com auditoria)
+ *   GET    /api/doadores/:id/dados  (admin, gestor; exportação LGPD)
+ *   DELETE /api/doadores/:id/dados  (admin, gestor; anonimização LGPD)
  */
 import { autenticarRequisicao, exigirPerfis, type ValidadorSessao } from "../middleware/auth.ts";
 import { lerObjetoJson, validarIdPositivo } from "../middleware/validacao.ts";
@@ -34,14 +34,14 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
 
   const listar: Handler = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const doadores = await service.listarDoadores(funcionario);
     return json({ doadores }, 200);
   };
 
   const cadastrar: Handler = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const corpo = await lerObjetoJson(req);
     const doador = await service.cadastrarDoador(corpo, funcionario);
     return json({ doador }, 201);
@@ -49,7 +49,7 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
 
   const atualizar: Handler = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const corpo = await lerObjetoJson(req);
     const doador = await service.atualizarDoador(id, corpo, funcionario);
@@ -58,7 +58,7 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
 
   const exportarDados: Handler = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const dados = await service.exportarDadosDoador(id, funcionario);
     return json(dados, 200);
@@ -66,7 +66,7 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
 
   const eliminarDados: Handler = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const resultado = await service.eliminarDadosDoador(id, funcionario);
     return json(resultado, 200);

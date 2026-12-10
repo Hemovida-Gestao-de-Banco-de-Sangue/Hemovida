@@ -85,10 +85,15 @@ describe("Pessoa, Doador e Funcionario", () => {
       ativo: true,
       authUserId: "auth-gestor",
     });
+    expect(gestor.podeExecutar("doadores:listar")).toBe(true);
+    expect(gestor.podeExecutar("doadores:cadastrar")).toBe(true);
+    expect(gestor.podeExecutar("doadores:editar")).toBe(true);
+    expect(gestor.podeExecutar("doadores:lgpd")).toBe(true);
+    expect(gestor.podeExecutar("bolsas:listar")).toBe(true);
+    expect(gestor.podeExecutar("bolsas:registrar")).toBe(true);
+    expect(gestor.podeExecutar("bolsas:baixar")).toBe(true);
+    expect(gestor.podeExecutar("estoque:visualizar")).toBe(true);
     expect(gestor.podeExecutar("auditoria:listar")).toBe(true);
-    expect(gestor.podeExecutar("estoque:visualizar")).toBe(false);
-    expect(gestor.podeExecutar("doadores:listar")).toBe(false);
-    expect(gestor.podeExecutar("bolsas:listar")).toBe(false);
     expect(gestor.podeExecutar("funcionarios:gerenciar")).toBe(false);
     expect(gestor.podeExecutar("configuracoes:gerenciar")).toBe(false);
 

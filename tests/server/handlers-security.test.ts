@@ -679,19 +679,97 @@ describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {
     expect(oNeg?.vencidasDisponiveis).toBe(1);
   });
 
-  it("perfil gestor acessa exclusivamente GET /api/auditoria e recebe 403 em todas as demais rotas", async () => {
-    // Gera um evento auditável primeiro via coletor
-    const regRes = await env.rotear(
+  it("perfil gestor acessa toda a operação, LGPD e auditoria, mas recebe 403 em funcionários e alteração de limites", async () => {
+    // Gestor consulta estoque, bolsas, limites operacionais (leitura) e doadores
+    for (const caminho of [
+      "/api/estoque",
+      "/api/bolsas",
+      "/api/doadores",
+      "/api/configuracoes/limites",
+    ]) {
+      const res = await env.rotear(
+        new Request(`https://hemovida.netlify.app${caminho}`, {
+          headers: cookieDe("token-gestor-valido-123"),
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+
+    // Gestor cadastra doador, edita doador, registra coleta, baixa bolsa e executa ações LGPD
+    const cadDoador = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/doadores", {
+        method: "POST",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Lucas Gestao Doador",
+          cpf: "12345678909",
+          contato: "(11) 98888-3333",
+          tipoSanguineo: "A+",
+          consentimentoLgpd: true,
+        }),
+      }),
+    );
+    expect(cadDoador.status).toBe(201);
+    const novoDoadorId = ((await cadDoador.json()) as { doador: { id: number } }).doador.id;
+
+    const editDoador = await env.rotear(
+      new Request(`https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}`, {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Lucas Gestao Retificado",
+          contato: "(11) 98888-4444",
+          tipoSanguineo: "B+",
+        }),
+      }),
+    );
+    expect(editDoador.status).toBe(200);
+
+    const regBolsa = await env.rotear(
       new Request("https://hemovida.netlify.app/api/bolsas", {
         method: "POST",
         headers: {
-          ...cookieDe("token-coletor-valido-123"),
+          ...cookieDe("token-gestor-valido-123"),
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ doadorId: 1, volumeMl: 450 }),
+        body: JSON.stringify({ doadorId: novoDoadorId, volumeMl: 450 }),
       }),
     );
-    expect(regRes.status).toBe(201);
+    expect(regBolsa.status).toBe(201);
+    const novaBolsaId = ((await regBolsa.json()) as { bolsa: { id: number } }).bolsa.id;
+
+    const baixaBolsa = await env.rotear(
+      new Request(`https://hemovida.netlify.app/api/bolsas/${String(novaBolsaId)}/baixar`, {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ motivo: "cirurgia" }),
+      }),
+    );
+    expect(baixaBolsa.status).toBe(200);
+
+    const exportLgpd = await env.rotear(
+      new Request(`https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}/dados`, {
+        headers: cookieDe("token-gestor-valido-123"),
+      }),
+    );
+    expect(exportLgpd.status).toBe(200);
+
+    const anonLgpd = await env.rotear(
+      new Request(`https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}/dados`, {
+        method: "DELETE",
+        headers: cookieDe("token-gestor-valido-123"),
+      }),
+    );
+    expect(anonLgpd.status).toBe(200);
 
     const audGestor = await env.rotear(
       new Request("https://hemovida.netlify.app/api/auditoria?acao=REGISTRO_BOLSA", {
@@ -705,21 +783,72 @@ describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {
     expect(corpoAud.registros.length).toBe(1);
     expect(corpoAud.registros[0]?.acao).toBe("REGISTRO_BOLSA");
 
-    // Rotas bloqueadas para gestor
-    for (const caminho of [
-      "/api/estoque",
-      "/api/doadores",
-      "/api/bolsas",
-      "/api/funcionarios",
-      "/api/configuracoes/limites",
-    ]) {
-      const res = await env.rotear(
-        new Request(`https://hemovida.netlify.app${caminho}`, {
-          headers: cookieDe("token-gestor-valido-123"),
+    // Rotas bloqueadas para gestor: gestão de funcionários e alteração de limites de estoque
+    const rFuncList = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios", {
+        headers: cookieDe("token-gestor-valido-123"),
+      }),
+    );
+    expect(rFuncList.status).toBe(403);
+
+    const rFuncPost = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios", {
+        method: "POST",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Bloqueado Gestor",
+          cpf: "11144477735",
+          contato: "(11) 98888-1000",
+          email: "bloqueado@hemovida.org",
+          senha: "SenhaSegura123!",
+          perfil: "coletor",
         }),
-      );
-      expect(res.status).toBe(403);
-    }
+      }),
+    );
+    expect(rFuncPost.status).toBe(403);
+
+    const rFuncPatch = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios/5", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          nome: "Tentativa Gestor",
+          contato: "(11) 98888-1000",
+          perfil: "admin",
+        }),
+      }),
+    );
+    expect(rFuncPatch.status).toBe(403);
+
+    const rFuncAtivo = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/funcionarios/1/ativo", {
+        method: "PATCH",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ativo: false }),
+      }),
+    );
+    expect(rFuncAtivo.status).toBe(403);
+
+    const rLimPut = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/configuracoes/limites", {
+        method: "PUT",
+        headers: {
+          ...cookieDe("token-gestor-valido-123"),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(LIMITES_ESTOQUE_PADRAO),
+      }),
+    );
+    expect(rLimPut.status).toBe(403);
 
     // Coletor e estoquista não podem acessar auditoria, funcionários ou alterar limites
     for (const token of ["token-coletor-valido-123", "token-estoquista-valido-123"]) {

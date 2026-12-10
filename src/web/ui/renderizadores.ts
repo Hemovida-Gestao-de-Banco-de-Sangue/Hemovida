@@ -488,7 +488,7 @@ export function renderizarMovimentacoes(tbody: HTMLElement, bolsas: readonly Bol
 }
 
 export interface AcoesDoadorTabela {
-  ehAdmin: boolean;
+  podeEditarLgpd: boolean;
   aoEditar: (doador: DoadorPublicoDTO) => void;
   aoExportar: (doador: DoadorPublicoDTO) => Promise<void>;
   aoAnonimizar: (doador: DoadorPublicoDTO) => Promise<void>;
@@ -543,7 +543,7 @@ export function renderizarDoadores(
       grupo.appendChild(btnColeta);
     }
 
-    if (acoes.ehAdmin) {
+    if (acoes.podeEditarLgpd) {
       if (!anonimizado) {
         const btnEditar = document.createElement("button");
         btnEditar.type = "button";
@@ -722,7 +722,7 @@ const ROTULOS_PERFIL_BADGE: Record<PerfilFuncionario, string> = {
   admin: "Admin",
   coletor: "Coletor",
   estoquista: "Estoquista",
-  gestor: "Gestor (Auditoria)",
+  gestor: "Gestor",
 };
 
 function formatarDataHoraBr(iso: string): string {

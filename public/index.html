@@ -748,9 +748,9 @@
             <div id="aviso-rbac-saida" class="callout callout-aviso" hidden>
               <p class="callout-titulo">Permissão insuficiente para efetivar baixas (403)</p>
               <p class="callout-texto">
-                Apenas perfis <strong>admin</strong> e <strong>estoquista</strong> podem registrar
-                baixas por cirurgia ou descarte técnico. O servidor bloqueia tentativas de outros
-                perfis com HTTP 403.
+                Apenas perfis <strong>admin</strong>, <strong>gestor</strong> e
+                <strong>estoquista</strong> podem registrar baixas por cirurgia ou descarte técnico.
+                O servidor bloqueia tentativas de outros perfis com HTTP 403.
               </p>
             </div>
 
@@ -1507,7 +1507,7 @@
                         <option value="admin">Administrador (acesso total)</option>
                         <option value="coletor">Coletor (doadores e coletas)</option>
                         <option value="estoquista">Estoquista (estoque e baixas)</option>
-                        <option value="gestor">Gestor (somente auditoria)</option>
+                        <option value="gestor">Gestor (operação completa, LGPD e auditoria)</option>
                       </select>
                       <span id="erro-func-perfil" class="msg-erro" role="alert"></span>
                     </div>
@@ -1537,8 +1537,8 @@
                       <strong>Estoquista:</strong> consulta estoque e efetiva baixas de bolsas.
                     </li>
                     <li>
-                      <strong>Gestor:</strong> acesso exclusivo à trilha de auditoria (somente
-                      leitura).
+                      <strong>Gestor:</strong> operação completa (doadores, coletas, baixas), LGPD e
+                      auditoria (sem funcionários e limites de estoque).
                     </li>
                   </ul>
                 </div>
@@ -1891,7 +1891,7 @@
             <option value="admin">Administrador (acesso total)</option>
             <option value="coletor">Coletor (doadores e coletas)</option>
             <option value="estoquista">Estoquista (estoque e baixas)</option>
-            <option value="gestor">Gestor (somente auditoria)</option>
+            <option value="gestor">Gestor (operação completa, LGPD e auditoria)</option>
           </select>
           <p id="ajuda-editar-func-perfil" class="campo-ajuda"></p>
           <span id="erro-editar-func-perfil" class="msg-erro" role="alert"></span>

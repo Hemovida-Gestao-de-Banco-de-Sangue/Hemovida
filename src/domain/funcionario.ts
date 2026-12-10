@@ -31,7 +31,17 @@ const MATRIZ_PERMISSOES: Record<PerfilFuncionario, readonly AcaoSistema[]> = {
     "estoque:visualizar",
   ],
   estoquista: ["bolsas:listar", "bolsas:baixar", "estoque:visualizar"],
-  gestor: ["auditoria:listar"],
+  gestor: [
+    "doadores:listar",
+    "doadores:cadastrar",
+    "doadores:editar",
+    "doadores:lgpd",
+    "bolsas:listar",
+    "bolsas:registrar",
+    "bolsas:baixar",
+    "estoque:visualizar",
+    "auditoria:listar",
+  ],
 };
 
 export class Funcionario extends Pessoa {

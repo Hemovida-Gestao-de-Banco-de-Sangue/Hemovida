@@ -324,7 +324,17 @@ var MATRIZ_PERMISSOES = {
     "estoque:visualizar"
   ],
   estoquista: ["bolsas:listar", "bolsas:baixar", "estoque:visualizar"],
-  gestor: ["auditoria:listar"]
+  gestor: [
+    "doadores:listar",
+    "doadores:cadastrar",
+    "doadores:editar",
+    "doadores:lgpd",
+    "bolsas:listar",
+    "bolsas:registrar",
+    "bolsas:baixar",
+    "estoque:visualizar",
+    "auditoria:listar"
+  ]
 };
 var Funcionario = class extends Pessoa {
   _perfil;
@@ -1616,14 +1626,14 @@ function criarHandlersBolsas(deps = {}) {
   };
   const registrar = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const corpo = await lerObjetoJson(req);
     const bolsa = await service.registrarBolsa(corpo, funcionario);
     return json({ bolsa }, 201);
   };
   const baixar = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "estoquista"]);
+    exigirPerfis(funcionario, ["admin", "estoquista", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const corpo = await lerObjetoJson(req);
     const bolsa = await service.baixarBolsa(id, corpo, funcionario);
@@ -1752,7 +1762,7 @@ function criarHandlersConfiguracoes(deps = {}) {
   const service = deps.service ?? criarConfiguracaoService(servicoPadraoDeps3);
   const obterLimites = async ({ req }) => {
     const ator = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(ator, ["admin", "coletor", "estoquista"]);
+    exigirPerfis(ator, ["admin", "coletor", "estoquista", "gestor"]);
     const limites = await service.obterLimites(ator);
     return json({ limites }, 200);
   };
@@ -2067,20 +2077,20 @@ function criarHandlersDoadores(deps = {}) {
   const service = deps.service ?? criarDoadorService(servicoPadraoDeps4);
   const listar = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const doadores = await service.listarDoadores(funcionario);
     return json({ doadores }, 200);
   };
   const cadastrar = async ({ req }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin", "coletor"]);
+    exigirPerfis(funcionario, ["admin", "coletor", "gestor"]);
     const corpo = await lerObjetoJson(req);
     const doador = await service.cadastrarDoador(corpo, funcionario);
     return json({ doador }, 201);
   };
   const atualizar = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const corpo = await lerObjetoJson(req);
     const doador = await service.atualizarDoador(id, corpo, funcionario);
@@ -2088,14 +2098,14 @@ function criarHandlersDoadores(deps = {}) {
   };
   const exportarDados = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const dados = await service.exportarDadosDoador(id, funcionario);
     return json(dados, 200);
   };
   const eliminarDados = async ({ req, params }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
-    exigirPerfis(funcionario, ["admin"]);
+    exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
     const resultado = await service.eliminarDadosDoador(id, funcionario);
     return json(resultado, 200);

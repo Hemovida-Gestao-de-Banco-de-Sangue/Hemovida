@@ -114,7 +114,7 @@ const ROTULOS_PERFIL: Record<PerfilFuncionario, string> = {
   admin: "Administrador(a)",
   coletor: "Coletor(a)",
   estoquista: "Estoquista",
-  gestor: "Gestor(a) · Auditoria",
+  gestor: "Gestor(a)",
 };
 
 const CHAVE_ALERTAS_LIDOS = "hemovida_alertas_lidos";
@@ -281,20 +281,20 @@ const estado: EstadoApp = {
   alertasLidosAssinatura: lerAlertasLidos(),
 };
 
-function podeVerOperacao(perfil: PerfilFuncionario): boolean {
-  return perfil !== "gestor";
+function podeGerenciarDoadores(perfil: PerfilFuncionario): boolean {
+  return perfil === "admin" || perfil === "gestor" || perfil === "coletor";
 }
 
-function podeGerenciarDoadores(perfil: PerfilFuncionario): boolean {
-  return perfil === "admin" || perfil === "coletor";
+function podeEditarOuLgpdDoadores(perfil: PerfilFuncionario): boolean {
+  return perfil === "admin" || perfil === "gestor";
 }
 
 function podeRegistrarBolsas(perfil: PerfilFuncionario): boolean {
-  return perfil === "admin" || perfil === "coletor";
+  return perfil === "admin" || perfil === "gestor" || perfil === "coletor";
 }
 
 function podeBaixarBolsas(perfil: PerfilFuncionario): boolean {
-  return perfil === "admin" || perfil === "estoquista";
+  return perfil === "admin" || perfil === "gestor" || perfil === "estoquista";
 }
 
 function podeAuditar(perfil: PerfilFuncionario): boolean {
@@ -306,7 +306,6 @@ function ehAdmin(perfil: PerfilFuncionario): boolean {
 }
 
 function viewPermitidaParaPerfil(view: ViewId, perfil: PerfilFuncionario): boolean {
-  if (perfil === "gestor") return view === "auditoria";
   if (view === "auditoria") return podeAuditar(perfil);
   if (view === "funcionarios" || view === "limites") return ehAdmin(perfil);
   if (view === "cadastrar-doador") return podeGerenciarDoadores(perfil);
@@ -379,11 +378,7 @@ function fecharSidebarMobile(): void {
 function navegarPara(view: ViewId, focarConteudo = false, rolarParaTopo = true): void {
   const perfil = estado.usuario?.perfil;
   const viewEfetiva: ViewId =
-    perfil && !viewPermitidaParaPerfil(view, perfil)
-      ? perfil === "gestor"
-        ? "auditoria"
-        : "visao-geral"
-      : view;
+    perfil && !viewPermitidaParaPerfil(view, perfil) ? "visao-geral" : view;
 
   estado.viewAtual = viewEfetiva;
 
@@ -794,7 +789,7 @@ function atualizarTabelaDoadores(): void {
   }
 
   renderizarDoadores(tbody, pagina.itens, {
-    ehAdmin: ehAdmin(estado.usuario.perfil),
+    podeEditarLgpd: podeEditarOuLgpdDoadores(estado.usuario.perfil),
     aoEditar: (doador) => {
       abrirModalEditarDoador(doador);
     },
@@ -956,8 +951,8 @@ const SENTIDOS_NUMERO = ["menor para o maior", "maior para o menor"] as const;
 const SENTIDOS_DATA = ["mais antigo primeiro", "mais recente primeiro"] as const;
 const SENTIDOS_VENCIMENTO = ["vence antes primeiro", "vence depois primeiro"] as const;
 
-/** Ciclo do Perfil: Admin → Coletor → Estoquista → padrão. */
-const CICLO_PERFIL = (["admin", "coletor", "estoquista"] as const).map((p) => ({
+/** Ciclo do Perfil: Admin → Gestor → Coletor → Estoquista → padrão. */
+const CICLO_PERFIL = (["admin", "gestor", "coletor", "estoquista"] as const).map((p) => ({
   valor: p,
   rotulo: ROTULOS_PERFIL[p],
 }));
@@ -1406,22 +1401,18 @@ async function recarregarDados(silencioso = false): Promise<void> {
   const statusConexao = document.getElementById("status-conexao");
   const alerta = document.getElementById("alerta-global");
 
-  const tarefas: Array<Promise<void>> = [];
-
-  if (podeVerOperacao(perfil)) {
-    tarefas.push(
-      api.obterEstoque().then((res) => {
-        estado.estoque = res;
-        atualizarPainelVisaoGeral();
-      }),
-      api.listarBolsas().then((res) => {
-        estado.bolsas = res.bolsas;
-        atualizarPainelVisaoGeral();
-        atualizarTabelaBolsas();
-        atualizarSecaoSaida();
-      }),
-    );
-  }
+  const tarefas: Array<Promise<void>> = [
+    api.obterEstoque().then((res) => {
+      estado.estoque = res;
+      atualizarPainelVisaoGeral();
+    }),
+    api.listarBolsas().then((res) => {
+      estado.bolsas = res.bolsas;
+      atualizarPainelVisaoGeral();
+      atualizarTabelaBolsas();
+      atualizarSecaoSaida();
+    }),
+  ];
 
   if (podeGerenciarDoadores(perfil)) {
     tarefas.push(
@@ -2143,21 +2134,20 @@ function aplicarPermissoesInterface(usuario: UsuarioSessaoDTO): void {
   if (elRespBolsa) elRespBolsa.textContent = usuario.nome;
   if (elRespSaida) elRespSaida.textContent = usuario.nome;
 
-  const permiteOperacao = podeVerOperacao(perfil);
   const permiteDoadores = podeGerenciarDoadores(perfil);
   const permiteRegistrar = podeRegistrarBolsas(perfil);
   const permiteBaixar = podeBaixarBolsas(perfil);
   const permiteAuditoria = podeAuditar(perfil);
   const admin = ehAdmin(perfil);
 
-  setHidden("nav-grupo-operacao", !permiteOperacao);
+  setHidden("nav-grupo-operacao", false);
   setHidden("nav-item-doadores", !permiteDoadores);
   setHidden("nav-grupo-cadastros", !permiteRegistrar);
   setHidden("nav-grupo-admin", !permiteAuditoria && !admin);
   setHidden("nav-item-auditoria", !permiteAuditoria);
   setHidden("nav-item-funcionarios", !admin);
   setHidden("nav-item-limites", !admin);
-  setHidden("notificacoes-wrapper", !permiteOperacao);
+  setHidden("notificacoes-wrapper", false);
 
   setHidden("aviso-rbac-doadores", permiteDoadores);
   setHidden("conteudo-doadores", !permiteDoadores);
@@ -2717,8 +2707,7 @@ async function inicializar(): Promise<void> {
     aplicarPermissoesInterface(sessao.usuario);
 
     const hash = window.location.hash.replace("#", "") as ViewId;
-    const padrao: ViewId = sessao.usuario.perfil === "gestor" ? "auditoria" : "visao-geral";
-    navegarPara(TODAS_VIEWS.includes(hash) ? hash : padrao, false, true);
+    navegarPara(TODAS_VIEWS.includes(hash) ? hash : "visao-geral", false, true);
 
     await recarregarDados(false);
     iniciarPolling();
