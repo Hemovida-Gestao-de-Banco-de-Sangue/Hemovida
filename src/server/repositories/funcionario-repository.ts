@@ -1,3 +1,4 @@
+import { cifrarCpf, decifrarCpf, gerarHashCpf } from "../lib/criptografia-cpf.ts";
 import { obterSupabaseAdmin } from "../lib/supabase.ts";
 import { ErroAplicacao } from "../middleware/erros.ts";
 import type {
@@ -7,6 +8,10 @@ import type {
 } from "../services/portas.ts";
 
 export type { FuncionarioRegistroDB, NovoFuncionarioDB };
+
+function mapearFuncionario(row: FuncionarioRegistroDB): FuncionarioRegistroDB {
+  return { ...row, cpf: decifrarCpf(row.cpf) };
+}
 
 export async function buscarFuncionarioPorAuthUserId(
   authUserId: string,
@@ -22,7 +27,7 @@ export async function buscarFuncionarioPorAuthUserId(
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar dados do funcionário.");
   }
 
-  return data;
+  return data ? mapearFuncionario(data) : null;
 }
 
 async function buscarEmailAuthPorId(authUserId: string): Promise<string | undefined> {
@@ -70,8 +75,11 @@ export async function listarFuncionariosDB(): Promise<FuncionarioRegistroDB[]> {
 
   return Promise.all(
     res.data.map(async (f) => {
-      const email = mapaEmails.get(f.auth_user_id) ?? (await buscarEmailAuthPorId(f.auth_user_id));
-      return email ? { ...f, email } : f;
+      const decifrado = mapearFuncionario(f);
+      const email =
+        mapaEmails.get(decifrado.auth_user_id) ??
+        (await buscarEmailAuthPorId(decifrado.auth_user_id));
+      return email ? { ...decifrado, email } : decifrado;
     }),
   );
 }
@@ -88,7 +96,7 @@ export async function buscarFuncionarioPorIdDB(id: number): Promise<FuncionarioR
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar funcionário.");
   }
 
-  return data;
+  return data ? mapearFuncionario(data) : null;
 }
 
 export async function inserirFuncionarioDB(
@@ -100,7 +108,8 @@ export async function inserirFuncionarioDB(
     .insert({
       auth_user_id: novo.auth_user_id,
       nome: novo.nome,
-      cpf: novo.cpf,
+      cpf: cifrarCpf(novo.cpf),
+      cpf_hash: novo.cpf_hash ?? gerarHashCpf(novo.cpf),
       contato: novo.contato,
       perfil: novo.perfil,
       ativo: novo.ativo,
@@ -116,6 +125,13 @@ export async function inserirFuncionarioDB(
         "Já existe um funcionário cadastrado com este CPF ou vínculo.",
       );
     }
+    if (error.code === "22001" || error.code === "PGRST204" || error.code === "42703") {
+      throw new ErroAplicacao(
+        503,
+        "MIGRACAO_PENDENTE",
+        "Execute supabase/migration_v4.sql no Supabase para habilitar criptografia de CPF.",
+      );
+    }
     if (error.code === "23514") {
       throw new ErroAplicacao(
         503,
@@ -126,7 +142,7 @@ export async function inserirFuncionarioDB(
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao cadastrar funcionário.");
   }
 
-  return data;
+  return mapearFuncionario(data);
 }
 
 export async function atualizarFuncionarioDB(
@@ -157,8 +173,9 @@ export async function atualizarFuncionarioDB(
   }
 
   if (!data) return null;
-  const email = await buscarEmailAuthPorId(data.auth_user_id);
-  return email ? { ...data, email } : data;
+  const decifrado = mapearFuncionario(data);
+  const email = await buscarEmailAuthPorId(decifrado.auth_user_id);
+  return email ? { ...decifrado, email } : decifrado;
 }
 
 export async function atualizarAtivoFuncionarioDB(
@@ -178,8 +195,9 @@ export async function atualizarAtivoFuncionarioDB(
   }
 
   if (!data) return null;
-  const email = await buscarEmailAuthPorId(data.auth_user_id);
-  return email ? { ...data, email } : data;
+  const decifrado = mapearFuncionario(data);
+  const email = await buscarEmailAuthPorId(decifrado.auth_user_id);
+  return email ? { ...decifrado, email } : decifrado;
 }
 
 export async function criarUsuarioAuthAdmin(email: string, senha: string): Promise<string> {

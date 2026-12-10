@@ -56,11 +56,12 @@ export function criarHandlersDoadores(deps: DependenciasDoadoresHandlers = {}) {
     return json({ doador }, 200);
   };
 
-  const exportarDados: Handler = async ({ req, params }) => {
+  const exportarDados: Handler = async ({ req, params, url }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
     exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
-    const dados = await service.exportarDadosDoador(id, funcionario);
+    const completo = url.searchParams.get("completo") === "1";
+    const dados = await service.exportarDadosDoador(id, funcionario, { completo });
     return json(dados, 200);
   };
 

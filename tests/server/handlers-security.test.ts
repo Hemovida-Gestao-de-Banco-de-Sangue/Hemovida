@@ -224,6 +224,7 @@ function montarAmbienteTeste() {
               acao: ev.acao,
               entidade: ev.entidade,
               entidadeId: ev.entidadeId,
+              resumoMudancas: ev.resumoMudancas ?? null,
               criadoEm: AGORA.toISOString(),
             };
           }),
@@ -762,6 +763,35 @@ describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {
       }),
     );
     expect(exportLgpd.status).toBe(200);
+    const exportGestorCorpo = (await exportLgpd.json()) as {
+      titular: { cpf: string | null };
+    };
+    expect(exportGestorCorpo.titular.cpf).toBe("***.456.789-**");
+
+    // Consulta de dados completos sem máscara (?completo=1) é exclusiva do perfil admin.
+    const exportGestorCompleto = await env.rotear(
+      new Request(
+        `https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}/dados?completo=1`,
+        {
+          headers: cookieDe("token-gestor-valido-123"),
+        },
+      ),
+    );
+    expect(exportGestorCompleto.status).toBe(403);
+
+    const exportAdminCompleto = await env.rotear(
+      new Request(
+        `https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}/dados?completo=1`,
+        {
+          headers: cookieDe("token-admin-valido-123"),
+        },
+      ),
+    );
+    expect(exportAdminCompleto.status).toBe(200);
+    const exportAdminCorpo = (await exportAdminCompleto.json()) as {
+      titular: { cpf: string | null };
+    };
+    expect(exportAdminCorpo.titular.cpf).toBe("12345678909");
 
     const anonLgpd = await env.rotear(
       new Request(`https://hemovida.netlify.app/api/doadores/${String(novoDoadorId)}/dados`, {
@@ -1020,6 +1050,27 @@ describe("API Hemovida — segurança, autenticação, RBAC e LGPD", () => {
       }),
     );
     expect(volAmpliado.status).toBe(201);
+
+    // Auditoria registra resumo estruturado antes/depois da alteração de limites.
+    const audLimites = await env.rotear(
+      new Request("https://hemovida.netlify.app/api/auditoria?acao=ATUALIZACAO_LIMITES_ESTOQUE", {
+        headers: cookieDe("token-admin-valido-123"),
+      }),
+    );
+    expect(audLimites.status).toBe(200);
+    const audLimitesCorpo = (await audLimites.json()) as {
+      registros: Array<{
+        resumoMudancas?: {
+          camposAlterados: string[];
+          antes?: Record<string, unknown>;
+          depois?: Record<string, unknown>;
+        } | null;
+      }>;
+    };
+    const resumo = audLimitesCorpo.registros[0]?.resumoMudancas;
+    expect(resumo?.camposAlterados).toContain("volumeMaximoMl");
+    expect(resumo?.antes?.["volumeMaximoMl"]).toBe(600);
+    expect(resumo?.depois?.["volumeMaximoMl"]).toBe(700);
   });
 
   it("somente admin pode editar doadores e funcionários via PATCH, preservando rastreabilidade e auditoria", async () => {

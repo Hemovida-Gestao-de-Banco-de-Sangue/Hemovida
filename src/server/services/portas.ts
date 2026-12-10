@@ -3,6 +3,7 @@ import type {
   MotivoBaixa,
   PerfilFuncionario,
   RegistroAuditoriaDTO,
+  ResumoMudancasAuditoria,
   StatusBolsa,
   TipoSanguineo,
 } from "../../shared/tipos.ts";
@@ -11,6 +12,7 @@ export interface DoadorRegistroDB {
   id: number;
   nome: string;
   cpf: string;
+  cpf_hash?: string | null;
   contato: string;
   tipo_sanguineo: TipoSanguineo;
   consentimento_lgpd: boolean;
@@ -54,6 +56,7 @@ export interface FuncionarioRegistroDB {
   auth_user_id: string;
   nome: string;
   cpf: string;
+  cpf_hash?: string | null;
   email?: string;
   contato: string;
   perfil: PerfilFuncionario;
@@ -65,6 +68,7 @@ export interface NovoFuncionarioDB {
   auth_user_id: string;
   nome: string;
   cpf: string;
+  cpf_hash?: string | null;
   contato: string;
   perfil: PerfilFuncionario;
   ativo: boolean;
@@ -132,6 +136,7 @@ export interface EventoAuditoria {
   acao: AcaoAuditoria;
   entidade: "doadores" | "bolsas_sangue" | "funcionarios" | "configuracoes_estoque" | "auditoria";
   entidadeId: number | null;
+  resumoMudancas?: ResumoMudancasAuditoria | null;
 }
 
 export interface RepositorioAuditoria {

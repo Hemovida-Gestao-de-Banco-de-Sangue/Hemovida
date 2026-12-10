@@ -2,6 +2,7 @@ export { inicializarBotaoTema } from "./tema.ts";
 export {
   formatarCodigoBolsa,
   formatarDataBr,
+  formatarResumoMudancas,
   gerarNotificacoesEstoque,
   ITENS_POR_PAGINA,
   paginarLista,

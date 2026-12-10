@@ -61,6 +61,7 @@ export const repositorioAuditoriaSupabase: RepositorioAuditoria = {
       acao: evento.acao,
       entidade: evento.entidade,
       entidadeId: evento.entidadeId,
+      resumoMudancas: evento.resumoMudancas ?? null,
     });
   },
   listar: listarAuditoriaDB,

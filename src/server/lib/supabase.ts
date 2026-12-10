@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   MotivoBaixa,
   PerfilFuncionario,
+  ResumoMudancasAuditoria,
   StatusBolsa,
   TipoSanguineo,
 } from "../../shared/tipos.ts";
@@ -16,6 +17,7 @@ export interface SupabaseDatabase {
           auth_user_id: string;
           nome: string;
           cpf: string;
+          cpf_hash: string | null;
           contato: string;
           perfil: PerfilFuncionario;
           ativo: boolean;
@@ -26,6 +28,7 @@ export interface SupabaseDatabase {
           auth_user_id: string;
           nome: string;
           cpf: string;
+          cpf_hash?: string | null;
           contato: string;
           perfil: PerfilFuncionario;
           ativo?: boolean;
@@ -36,6 +39,7 @@ export interface SupabaseDatabase {
           auth_user_id?: string;
           nome?: string;
           cpf?: string;
+          cpf_hash?: string | null;
           contato?: string;
           perfil?: PerfilFuncionario;
           ativo?: boolean;
@@ -49,6 +53,7 @@ export interface SupabaseDatabase {
           nome: string;
           tipo_sanguineo: TipoSanguineo;
           cpf: string;
+          cpf_hash: string | null;
           contato: string;
           consentimento_lgpd: boolean;
           consentimento_em: string;
@@ -59,6 +64,7 @@ export interface SupabaseDatabase {
           nome: string;
           tipo_sanguineo: TipoSanguineo;
           cpf: string;
+          cpf_hash?: string | null;
           contato: string;
           consentimento_lgpd: boolean;
           consentimento_em?: string;
@@ -69,6 +75,7 @@ export interface SupabaseDatabase {
           nome?: string;
           tipo_sanguineo?: TipoSanguineo;
           cpf?: string;
+          cpf_hash?: string | null;
           contato?: string;
           consentimento_lgpd?: boolean;
           consentimento_em?: string;
@@ -122,6 +129,7 @@ export interface SupabaseDatabase {
           acao: string;
           entidade: string;
           entidade_id: number | null;
+          resumo_mudancas: ResumoMudancasAuditoria | null;
           criado_em: string;
         };
         Insert: {
@@ -130,6 +138,7 @@ export interface SupabaseDatabase {
           acao: string;
           entidade: string;
           entidade_id?: number | null;
+          resumo_mudancas?: ResumoMudancasAuditoria | null;
           criado_em?: string;
         };
         Update: {
@@ -138,6 +147,7 @@ export interface SupabaseDatabase {
           acao?: string;
           entidade?: string;
           entidade_id?: number | null;
+          resumo_mudancas?: ResumoMudancasAuditoria | null;
           criado_em?: string;
         };
         Relationships: [];

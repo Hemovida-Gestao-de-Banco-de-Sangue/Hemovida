@@ -17,6 +17,7 @@ import {
 } from "../../domain/validadores.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
 import { validarIdPositivo } from "../middleware/validacao.ts";
+import { construirResumoCriacao, construirResumoMudancas } from "./auditoria-diff.ts";
 import type {
   AcaoAuditoria,
   BolsaRegistroDB,
@@ -183,6 +184,12 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
         acao: "REGISTRO_BOLSA",
         entidade: "bolsas_sangue",
         entidadeId: salva.id,
+        resumoMudancas: construirResumoCriacao({
+          tipo: salva.tipo,
+          volumeMl: salva.volume_ml,
+          status: salva.status,
+          validade: salva.validade,
+        }),
       });
       return hidratarBolsa(salva).toDTO(agora(), limites.diasAlertaVencimento);
     },
@@ -228,6 +235,10 @@ export function criarBolsaService(deps: DependenciasBolsaService) {
         acao: ("BAIXA_BOLSA_" + motivo.toUpperCase()) as AcaoAuditoria,
         entidade: "bolsas_sangue",
         entidadeId: bolsa.id,
+        resumoMudancas: construirResumoMudancas(
+          { status: registro.status, motivoBaixa: registro.motivo_baixa },
+          { status: atualizada.status, motivoBaixa: atualizada.motivo_baixa },
+        ),
       });
       return hidratarBolsa(atualizada).toDTO(referencia);
     },

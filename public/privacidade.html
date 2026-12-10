@@ -69,32 +69,48 @@
           aceite, o cadastro é recusado.
         </p>
 
-        <h3>3. Direitos do titular (Art. 18) e ressalva sanitária</h3>
+        <h3>3. Direitos do titular (Art. 18), acesso restrito e retenção sanitária (Art. 16)</h3>
         <p>
           O titular pode solicitar <strong>acesso</strong>,
           <strong>exportação em formato JSON</strong> (<code>GET /api/doadores/:id/dados</code>) e
           <strong>anonimização</strong> dos seus dados identificáveis (<code
             >DELETE /api/doadores/:id/dados</code
-          >). A exclusão física de registros pode conflitar com obrigações legais e sanitárias de
-          guarda e rastreabilidade em hemoterapia (normas ANVISA / Ministério da Saúde); por isso,
-          adota-se a anonimização com preservação do histórico técnico das bolsas.
+          >). A exportação padrão mascara o CPF; a consulta de dados completos sem máscara
+          (<code>?completo=1</code>) é restrita ao perfil <code>admin</code> com registro em
+          auditoria.
+        </p>
+        <p>
+          A exclusão física de registros pode conflitar com obrigações legais e sanitárias de guarda
+          e rastreabilidade em hemoterapia (RDC ANVISA nº 34/2014 e Portaria de Consolidação nº
+          5/2017 do MS — prazo mínimo de <strong>20 anos</strong>); por isso, adota-se a
+          <strong>anonimização irreversível</strong> dos dados diretos (<code>nome</code>,
+          <code>cpf</code>, <code>cpf_hash</code> e <code>contato</code>) com preservação do
+          histórico técnico das bolsas. Registros de auditoria são mantidos por
+          <strong>5 anos</strong> sem cópia de dados pessoais, e registros de proteção contra força
+          bruta no login expiram em <strong>15 minutos</strong>.
         </p>
 
         <h3>4. Segurança da informação e prestação de contas (Art. 46)</h3>
         <ul>
-          <li>Criptografia em trânsito (HTTPS) e em repouso no banco de dados (Supabase).</li>
+          <li>
+            Criptografia em trânsito (HTTPS), criptografia em repouso no banco (Supabase) e
+            <strong>criptografia de campo (<code>AES-256-GCM</code>)</strong> para o CPF com hash
+            determinístico (<code>HMAC-SHA256</code>) para verificação de duplicidade.
+          </li>
           <li>
             Isolamento por Row Level Security (RLS) em todas as tabelas, sem acesso anônimo ou
             direto pelo navegador.
           </li>
           <li>
             Autenticação de funcionários por sessão em cookie <code>HttpOnly</code>,
-            <code>Secure</code> e <code>SameSite=Strict</code>, com controle de acesso por perfil
-            (<code>admin</code>, <code>coletor</code>, <code>estoquista</code>).
+            <code>Secure</code> e <code>SameSite=Strict</code>, expiração por inatividade (5 min +
+            aviso de 60 s), proteção contra força bruta e controle de acesso por perfil
+            (<code>admin</code>, <code>coletor</code>, <code>estoquista</code>,
+            <code>gestor</code>).
           </li>
           <li>
             Minimização na exibição (CPF mascarado como <code>***.456.789-**</code>) e trilha de
-            auditoria sem exposição de dados pessoais em logs.
+            auditoria estruturada (antes/depois) sem exposição de dados pessoais em logs.
           </li>
         </ul>
 

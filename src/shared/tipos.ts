@@ -16,6 +16,7 @@ export type AcaoSistema =
   | "doadores:cadastrar"
   | "doadores:editar"
   | "doadores:lgpd"
+  | "doadores:exportar_completo"
   | "bolsas:listar"
   | "bolsas:registrar"
   | "bolsas:baixar"
@@ -167,6 +168,11 @@ export interface FuncionarioPublicoDTO {
   ativo: boolean;
   criadoEm?: string;
 }
+export interface ResumoMudancasAuditoria {
+  camposAlterados: string[];
+  antes?: Record<string, unknown>;
+  depois?: Record<string, unknown>;
+}
 export interface RegistroAuditoriaDTO {
   id: number;
   funcionarioId: number | null;
@@ -175,6 +181,7 @@ export interface RegistroAuditoriaDTO {
   acao: string;
   entidade: string;
   entidadeId: number | null;
+  resumoMudancas?: ResumoMudancasAuditoria | null;
   criadoEm: string;
 }
 export interface ExportacaoTitularLGPD {

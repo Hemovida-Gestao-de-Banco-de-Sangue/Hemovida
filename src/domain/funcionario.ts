@@ -15,6 +15,7 @@ const MATRIZ_PERMISSOES: Record<PerfilFuncionario, readonly AcaoSistema[]> = {
     "doadores:cadastrar",
     "doadores:editar",
     "doadores:lgpd",
+    "doadores:exportar_completo",
     "bolsas:listar",
     "bolsas:registrar",
     "bolsas:baixar",

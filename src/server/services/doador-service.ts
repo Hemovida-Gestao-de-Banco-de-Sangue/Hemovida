@@ -1,6 +1,7 @@
 import { Doador } from "../../domain/doador.ts";
 import { ehTipoSanguineoValido } from "../../domain/validadores.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
+import { construirResumoCriacao, construirResumoMudancas } from "./auditoria-diff.ts";
 import type { AtualizarDoadorDTO, DoadorPublicoDTO } from "../../shared/tipos.ts";
 import type { Funcionario } from "../../domain/funcionario.ts";
 import { VERSAO_TERMO_LGPD_ATUAL, type CriarDoadorDTO } from "../../shared/tipos.ts";
@@ -167,6 +168,11 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
         acao: "CADASTRO_DOADOR",
         entidade: "doadores",
         entidadeId: salvo.id,
+        resumoMudancas: construirResumoCriacao({
+          tipoSanguineo: salvo.tipo_sanguineo,
+          consentimentoLgpd: salvo.consentimento_lgpd,
+          versaoTermo: salvo.versao_termo,
+        }),
       });
       return converterDoador(salvo);
     },
@@ -235,12 +241,36 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
         acao: "ATUALIZACAO_DOADOR",
         entidade: "doadores",
         entidadeId: doadorId,
+        resumoMudancas: construirResumoMudancas(
+          {
+            nome: existente.nome,
+            contato: existente.contato,
+            tipoSanguineo: existente.tipo_sanguineo,
+          },
+          {
+            nome: atualizado.nome,
+            contato: atualizado.contato,
+            tipoSanguineo: atualizado.tipo_sanguineo,
+          },
+        ),
       });
       return converterDoador(atualizado);
     },
 
-    async exportarDadosDoador(doadorId: number, funcionario: Funcionario) {
+    async exportarDadosDoador(
+      doadorId: number,
+      funcionario: Funcionario,
+      opcoes: { completo?: boolean } = {},
+    ) {
       exigirPermissao(funcionario, "doadores:lgpd");
+      const incluirCompletos = opcoes.completo === true;
+      if (incluirCompletos && !funcionario.podeExecutar("doadores:exportar_completo")) {
+        throw new ErroAplicacao(
+          403,
+          "ACESSO_NEGADO",
+          "Apenas administradores podem consultar dados pessoais completos sem máscara.",
+        );
+      }
       if (!Number.isSafeInteger(doadorId) || doadorId <= 0) {
         throw new ErroAplicacao(400, "ID_INVALIDO", "Identificador do doador inválido.");
       }
@@ -254,13 +284,17 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
         acao: "LGPD_EXPORTACAO_TITULAR",
         entidade: "doadores",
         entidadeId: doadorId,
+        resumoMudancas: construirResumoCriacao({
+          escopoExportacao: incluirCompletos ? "dados_completos" : "dados_mascarados",
+        }),
       });
+      const cpfMascarado = converterDoador(doador).cpfMascarado;
       return {
         exportadoEm: new Date().toISOString(),
         titular: {
           id: doador.id,
           nome: doador.nome,
-          cpf: doador.anonimizado ? null : doador.cpf,
+          cpf: doador.anonimizado ? null : incluirCompletos ? doador.cpf : cpfMascarado,
           tipoSanguineo: doador.tipo_sanguineo,
           contato: doador.anonimizado ? null : doador.contato,
           consentimentoLgpd: doador.consentimento_lgpd,
@@ -277,6 +311,7 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
       if (!Number.isSafeInteger(doadorId) || doadorId <= 0) {
         throw new ErroAplicacao(400, "ID_INVALIDO", "Identificador do doador inválido.");
       }
+      const anterior = await deps.doadores.buscarPorId(doadorId);
       const ok = await deps.doadores.anonimizar(doadorId);
       if (!ok) {
         throw new ErroAplicacao(404, "DOADOR_NAO_ENCONTRADO", "Doador não encontrado.");
@@ -286,6 +321,15 @@ export function criarDoadorService(deps: DependenciasDoadorService) {
         acao: "LGPD_ANONIMIZACAO_TITULAR",
         entidade: "doadores",
         entidadeId: doadorId,
+        resumoMudancas: construirResumoMudancas(
+          {
+            anonimizado: anterior?.anonimizado ?? false,
+            nome: "anterior",
+            cpf: "anterior",
+            contato: "anterior",
+          },
+          { anonimizado: true, nome: null, cpf: null, contato: null },
+        ),
       });
       return {
         mensagem:

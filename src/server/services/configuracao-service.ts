@@ -5,6 +5,7 @@ import {
   type LimitesEstoqueDTO,
 } from "../../shared/tipos.ts";
 import { ErroAplicacao } from "../middleware/erros.ts";
+import { construirResumoMudancas } from "./auditoria-diff.ts";
 import type { RepositorioAuditoria, RepositorioConfiguracoes } from "./portas.ts";
 
 export interface DependenciasConfiguracaoService {
@@ -117,12 +118,29 @@ export function criarConfiguracaoService(deps: DependenciasConfiguracaoService) 
         );
       }
       const validado = validarLimitesPayload(entrada);
+      const anterior = await deps.configuracoes.obterLimites();
       const salvo = await deps.configuracoes.salvarLimites(validado, ator.id);
       await deps.auditoria.registrar({
         funcionarioId: ator.id,
         acao: "ATUALIZACAO_LIMITES_ESTOQUE",
         entidade: "configuracoes_estoque",
         entidadeId: 1,
+        resumoMudancas: construirResumoMudancas(
+          {
+            volumeMinimoMl: anterior.volumeMinimoMl,
+            volumeMaximoMl: anterior.volumeMaximoMl,
+            prazoValidadeDias: anterior.prazoValidadeDias,
+            diasAlertaVencimento: anterior.diasAlertaVencimento,
+            minimosPorTipo: anterior.minimosPorTipo,
+          },
+          {
+            volumeMinimoMl: salvo.volumeMinimoMl,
+            volumeMaximoMl: salvo.volumeMaximoMl,
+            prazoValidadeDias: salvo.prazoValidadeDias,
+            diasAlertaVencimento: salvo.diasAlertaVencimento,
+            minimosPorTipo: salvo.minimosPorTipo,
+          },
+        ),
       });
       return salvo;
     },

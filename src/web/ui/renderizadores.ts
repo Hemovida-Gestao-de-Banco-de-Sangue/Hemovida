@@ -11,6 +11,7 @@ import type {
   MotivoBaixa,
   PerfilFuncionario,
   RegistroAuditoriaDTO,
+  ResumoMudancasAuditoria,
   TipoSanguineo,
 } from "../../shared/tipos.ts";
 
@@ -762,13 +763,40 @@ function formatarDataHoraBr(iso: string): string {
   });
 }
 
+function formatarValorMudanca(valor: unknown): string {
+  if (valor === null || valor === undefined) return "—";
+  if (typeof valor === "string" || typeof valor === "number" || typeof valor === "boolean") {
+    return String(valor);
+  }
+  return JSON.stringify(valor);
+}
+
+export function formatarResumoMudancas(resumo: ResumoMudancasAuditoria | null | undefined): string {
+  if (!resumo || resumo.camposAlterados.length === 0) return "—";
+  return resumo.camposAlterados
+    .map((campo) => {
+      const temAntes =
+        resumo.antes !== undefined && Object.prototype.hasOwnProperty.call(resumo.antes, campo);
+      const temDepois =
+        resumo.depois !== undefined && Object.prototype.hasOwnProperty.call(resumo.depois, campo);
+      if (temAntes && temDepois) {
+        return `${campo}: ${formatarValorMudanca(resumo.antes?.[campo])} → ${formatarValorMudanca(resumo.depois?.[campo])}`;
+      }
+      if (temDepois) {
+        return `${campo}: ${formatarValorMudanca(resumo.depois?.[campo])}`;
+      }
+      return campo;
+    })
+    .join(" · ");
+}
+
 export function renderizarAuditoria(
   tbody: HTMLElement,
   registros: readonly RegistroAuditoriaDTO[],
 ): void {
   tbody.replaceChildren();
   if (registros.length === 0) {
-    tbody.appendChild(criarLinhaVazia(7, "Nenhum evento de auditoria encontrado para o filtro."));
+    tbody.appendChild(criarLinhaVazia(8, "Nenhum evento de auditoria encontrado para o filtro."));
     return;
   }
 
@@ -819,7 +847,11 @@ export function renderizarAuditoria(
     tdRef.className = "codigo-mono";
     tdRef.textContent = r.entidadeId !== null ? `#${String(r.entidadeId)}` : "—";
 
-    tr.append(tdId, tdData, tdFunc, tdPerfil, tdAcao, tdEntidade, tdRef);
+    const tdMudancas = document.createElement("td");
+    tdMudancas.className = "texto-suave";
+    tdMudancas.textContent = formatarResumoMudancas(r.resumoMudancas);
+
+    tr.append(tdId, tdData, tdFunc, tdPerfil, tdAcao, tdEntidade, tdRef, tdMudancas);
     tbody.appendChild(tr);
   }
 }

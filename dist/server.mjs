@@ -177,7 +177,7 @@ function criarRoteador(rotas2) {
 }
 
 // src/server/middleware/auth.ts
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac as createHmac2, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
 
 // src/shared/tipos.ts
 var TIPOS_SANGUINEOS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -313,6 +313,7 @@ var MATRIZ_PERMISSOES = {
     "doadores:cadastrar",
     "doadores:editar",
     "doadores:lgpd",
+    "doadores:exportar_completo",
     "bolsas:listar",
     "bolsas:registrar",
     "bolsas:baixar",
@@ -417,14 +418,107 @@ function criarClienteSupabaseAuth() {
   });
 }
 
+// src/server/lib/criptografia-cpf.ts
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
+var PREFIXO_CIFRADO = "v1:";
+var PREFIXO_ANONIMIZADO = "ANONIMIZADO#";
+var TAMANHO_IV_BYTES = 12;
+var TAMANHO_TAG_BYTES = 16;
+var CHAVE_DEV_EFEMERA = "hemovida-chave-desenvolvimento-nao-usar-em-producao-32b";
+function ehAmbienteProducao() {
+  return process.env["CONTEXT"] === "production" || process.env["NODE_ENV"] === "production";
+}
+function derivarChave256(segredo, contexto) {
+  return createHmac("sha256", segredo).update(contexto).digest();
+}
+function obterSegredoBase(envPrincipal) {
+  const explicito = process.env[envPrincipal];
+  if (explicito && explicito.trim().length >= 32) {
+    return explicito.trim();
+  }
+  const fallbackSessao = process.env["SESSAO_SEGREDO"];
+  if (fallbackSessao && fallbackSessao.trim().length >= 32) {
+    return fallbackSessao.trim();
+  }
+  const serviceRole = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (serviceRole && serviceRole.trim().length > 0) {
+    return serviceRole.trim();
+  }
+  if (ehAmbienteProducao()) {
+    throw new ErroAplicacao(
+      500,
+      "CONFIG_AUSENTE",
+      "Chave criptogr\xE1fica de CPF n\xE3o configurada no servidor."
+    );
+  }
+  return CHAVE_DEV_EFEMERA;
+}
+function obterChaveCifra() {
+  return derivarChave256(obterSegredoBase("CPF_CRIPTO_CHAVE"), "hemovida:cpf-aes-gcm:v1");
+}
+function obterChaveHash() {
+  return derivarChave256(obterSegredoBase("CPF_HASH_SEGREDO"), "hemovida:cpf-hmac:v1");
+}
+function ehValorCpfAnonimizado(valor) {
+  return valor.startsWith(PREFIXO_ANONIMIZADO) || /^00000\d{6}$/.test(valor);
+}
+function cifrarCpf(cpfBruto) {
+  const cpfLimpo = limparCpf(cpfBruto);
+  if (cpfLimpo.length !== 11) {
+    throw new ErroAplicacao(400, "CPF_INVALIDO", "CPF deve conter 11 d\xEDgitos.");
+  }
+  const iv = randomBytes(TAMANHO_IV_BYTES);
+  const cipher = createCipheriv("aes-256-gcm", obterChaveCifra(), iv);
+  const cifrado = Buffer.concat([cipher.update(cpfLimpo, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${PREFIXO_CIFRADO}${iv.toString("base64url")}:${tag.toString("base64url")}:${cifrado.toString("base64url")}`;
+}
+function decifrarCpf(valorArmazenado) {
+  if (ehValorCpfAnonimizado(valorArmazenado)) {
+    return "00000000000";
+  }
+  if (!valorArmazenado.startsWith(PREFIXO_CIFRADO)) {
+    return limparCpf(valorArmazenado);
+  }
+  const partes = valorArmazenado.slice(PREFIXO_CIFRADO.length).split(":");
+  if (partes.length !== 3) {
+    throw new ErroAplicacao(500, "ERRO_CRIPTOGRAFIA", "Formato de CPF cifrado inv\xE1lido.");
+  }
+  const [ivStr = "", tagStr = "", dadoStr = ""] = partes;
+  try {
+    const iv = Buffer.from(ivStr, "base64url");
+    const tag = Buffer.from(tagStr, "base64url");
+    const dado = Buffer.from(dadoStr, "base64url");
+    if (iv.length !== TAMANHO_IV_BYTES || tag.length !== TAMANHO_TAG_BYTES) {
+      throw new Error("Tamanho inv\xE1lido");
+    }
+    const decipher = createDecipheriv("aes-256-gcm", obterChaveCifra(), iv);
+    decipher.setAuthTag(tag);
+    const claro = Buffer.concat([decipher.update(dado), decipher.final()]).toString("utf8");
+    return limparCpf(claro);
+  } catch {
+    throw new ErroAplicacao(500, "ERRO_CRIPTOGRAFIA", "Falha ao decifrar campo protegido.");
+  }
+}
+function gerarHashCpf(cpfBruto) {
+  const cpfLimpo = limparCpf(cpfBruto);
+  return createHmac("sha256", obterChaveHash()).update(cpfLimpo).digest("hex");
+}
+function marcadorCpfAnonimizado(id) {
+  return `${PREFIXO_ANONIMIZADO}${String(id)}`;
+}
+
 // src/server/repositories/funcionario-repository.ts
+function mapearFuncionario(row) {
+  return { ...row, cpf: decifrarCpf(row.cpf) };
+}
 async function buscarFuncionarioPorAuthUserId(authUserId) {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase.from("funcionarios").select("id, auth_user_id, nome, cpf, contato, perfil, ativo, criado_em").eq("auth_user_id", authUserId).maybeSingle();
   if (error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar dados do funcion\xE1rio.");
   }
-  return data;
+  return data ? mapearFuncionario(data) : null;
 }
 async function buscarEmailAuthPorId(authUserId) {
   try {
@@ -462,8 +556,9 @@ async function listarFuncionariosDB() {
   }
   return Promise.all(
     res.data.map(async (f) => {
-      const email = mapaEmails.get(f.auth_user_id) ?? await buscarEmailAuthPorId(f.auth_user_id);
-      return email ? { ...f, email } : f;
+      const decifrado = mapearFuncionario(f);
+      const email = mapaEmails.get(decifrado.auth_user_id) ?? await buscarEmailAuthPorId(decifrado.auth_user_id);
+      return email ? { ...decifrado, email } : decifrado;
     })
   );
 }
@@ -473,14 +568,15 @@ async function buscarFuncionarioPorIdDB(id) {
   if (error) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao consultar funcion\xE1rio.");
   }
-  return data;
+  return data ? mapearFuncionario(data) : null;
 }
 async function inserirFuncionarioDB(novo) {
   const supabase = obterSupabaseAdmin();
   const { data, error } = await supabase.from("funcionarios").insert({
     auth_user_id: novo.auth_user_id,
     nome: novo.nome,
-    cpf: novo.cpf,
+    cpf: cifrarCpf(novo.cpf),
+    cpf_hash: novo.cpf_hash ?? gerarHashCpf(novo.cpf),
     contato: novo.contato,
     perfil: novo.perfil,
     ativo: novo.ativo
@@ -493,6 +589,13 @@ async function inserirFuncionarioDB(novo) {
         "J\xE1 existe um funcion\xE1rio cadastrado com este CPF ou v\xEDnculo."
       );
     }
+    if (error.code === "22001" || error.code === "PGRST204" || error.code === "42703") {
+      throw new ErroAplicacao(
+        503,
+        "MIGRACAO_PENDENTE",
+        "Execute supabase/migration_v4.sql no Supabase para habilitar criptografia de CPF."
+      );
+    }
     if (error.code === "23514") {
       throw new ErroAplicacao(
         503,
@@ -502,7 +605,7 @@ async function inserirFuncionarioDB(novo) {
     }
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao cadastrar funcion\xE1rio.");
   }
-  return data;
+  return mapearFuncionario(data);
 }
 async function atualizarFuncionarioDB(id, dados) {
   const supabase = obterSupabaseAdmin();
@@ -522,8 +625,9 @@ async function atualizarFuncionarioDB(id, dados) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar cadastro do funcion\xE1rio.");
   }
   if (!data) return null;
-  const email = await buscarEmailAuthPorId(data.auth_user_id);
-  return email ? { ...data, email } : data;
+  const decifrado = mapearFuncionario(data);
+  const email = await buscarEmailAuthPorId(decifrado.auth_user_id);
+  return email ? { ...decifrado, email } : decifrado;
 }
 async function atualizarAtivoFuncionarioDB(id, ativo) {
   const supabase = obterSupabaseAdmin();
@@ -532,8 +636,9 @@ async function atualizarAtivoFuncionarioDB(id, ativo) {
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao atualizar status do funcion\xE1rio.");
   }
   if (!data) return null;
-  const email = await buscarEmailAuthPorId(data.auth_user_id);
-  return email ? { ...data, email } : data;
+  const decifrado = mapearFuncionario(data);
+  const email = await buscarEmailAuthPorId(decifrado.auth_user_id);
+  return email ? { ...decifrado, email } : decifrado;
 }
 async function criarUsuarioAuthAdmin(email, senha) {
   const supabase = obterSupabaseAdmin();
@@ -615,7 +720,7 @@ function deveUsarCookieSecure(req) {
   return false;
 }
 var segredoEfemero = null;
-function ehAmbienteProducao() {
+function ehAmbienteProducao2() {
   return process.env["CONTEXT"] === "production" || process.env["NODE_ENV"] === "production";
 }
 function obterSegredoSessao() {
@@ -628,16 +733,16 @@ function obterSegredoSessao() {
   }
   const serviceRole = process.env["SUPABASE_SERVICE_ROLE_KEY"];
   if (serviceRole) {
-    return createHmac("sha256", serviceRole).update("hemovida:sessao-inatividade:v1").digest();
+    return createHmac2("sha256", serviceRole).update("hemovida:sessao-inatividade:v1").digest();
   }
-  if (ehAmbienteProducao()) {
+  if (ehAmbienteProducao2()) {
     throw new ErroAplicacao(500, "CONFIG_AUSENTE", "Configura\xE7\xE3o do servidor incompleta.");
   }
-  segredoEfemero ??= randomBytes(32);
+  segredoEfemero ??= randomBytes2(32);
   return segredoEfemero;
 }
 function assinar(expiraEmMs, token) {
-  return createHmac("sha256", obterSegredoSessao()).update(`${VERSAO_ENVELOPE}.${String(expiraEmMs)}.${token}`).digest("base64url");
+  return createHmac2("sha256", obterSegredoSessao()).update(`${VERSAO_ENVELOPE}.${String(expiraEmMs)}.${token}`).digest("base64url");
 }
 function assinaturasIguais(a, b) {
   const bufA = Buffer.from(a);
@@ -774,14 +879,25 @@ function exigirPerfis(funcionario, perfisPermitidos) {
 }
 
 // src/server/repositories/auditoria-repository.ts
+function erroColunaResumoAusente(error) {
+  if (!error) return false;
+  return error.code === "42703" || error.code === "PGRST204" || (error.message ?? "").includes("resumo_mudancas");
+}
 async function registrarAuditoria(entrada) {
   const supabase = obterSupabaseAdmin();
-  const { error } = await supabase.from("auditoria").insert({
+  const payloadBase = {
     funcionario_id: entrada.funcionarioId,
     acao: entrada.acao,
     entidade: entrada.entidade,
     entidade_id: entrada.entidadeId
+  };
+  let { error } = await supabase.from("auditoria").insert({
+    ...payloadBase,
+    resumo_mudancas: entrada.resumoMudancas ?? null
   });
+  if (erroColunaResumoAusente(error)) {
+    ({ error } = await supabase.from("auditoria").insert(payloadBase));
+  }
   if (error) {
     console.error("[AUDITORIA_ERRO]", error.code);
   }
@@ -789,8 +905,15 @@ async function registrarAuditoria(entrada) {
 async function listarAuditoriaDB(limite = 150) {
   const supabase = obterSupabaseAdmin();
   const teto = Math.max(1, Math.min(Math.floor(limite), 500));
+  const consultarAuditoria = async () => {
+    const comResumo = await supabase.from("auditoria").select("id, funcionario_id, acao, entidade, entidade_id, resumo_mudancas, criado_em").order("criado_em", { ascending: false }).limit(teto).overrideTypes();
+    if (!erroColunaResumoAusente(comResumo.error)) {
+      return comResumo;
+    }
+    return supabase.from("auditoria").select("id, funcionario_id, acao, entidade, entidade_id, criado_em").order("criado_em", { ascending: false }).limit(teto).overrideTypes();
+  };
   const [auditoriaRes, funcsRes] = await Promise.all([
-    supabase.from("auditoria").select("id, funcionario_id, acao, entidade, entidade_id, criado_em").order("criado_em", { ascending: false }).limit(teto).overrideTypes(),
+    consultarAuditoria(),
     supabase.from("funcionarios").select("id, nome, perfil").overrideTypes()
   ]);
   if (auditoriaRes.error) {
@@ -812,6 +935,7 @@ async function listarAuditoriaDB(limite = 150) {
       acao: r.acao,
       entidade: r.entidade,
       entidadeId: r.entidade_id,
+      resumoMudancas: r.resumo_mudancas ?? null,
       criadoEm: r.criado_em
     };
   });
@@ -947,8 +1071,12 @@ async function salvarLimitesEstoqueDB(limites, funcionarioId) {
 
 // src/server/repositories/doador-repository.ts
 function mapearDoador(row) {
-  const anonimizado = row.contato === "anonimizado" || row.nome.startsWith("Titular Anonimizado") || /^00000\d{6}$/.test(row.cpf);
-  return { ...row, anonimizado };
+  const anonimizado = row.contato === "anonimizado" || row.nome.startsWith("Titular Anonimizado") || ehValorCpfAnonimizado(row.cpf);
+  return {
+    ...row,
+    cpf: anonimizado ? "00000000000" : decifrarCpf(row.cpf),
+    anonimizado
+  };
 }
 async function listarDoadoresDB() {
   const supabase = obterSupabaseAdmin();
@@ -972,12 +1100,23 @@ async function buscarDoadorPorIdDB(id) {
 }
 async function inserirDoadorDB(novo) {
   const supabase = obterSupabaseAdmin();
-  const { data, error } = await supabase.from("doadores").insert(novo).select(
+  const { data, error } = await supabase.from("doadores").insert({
+    ...novo,
+    cpf: cifrarCpf(novo.cpf),
+    cpf_hash: novo.cpf_hash ?? gerarHashCpf(novo.cpf)
+  }).select(
     "id, nome, tipo_sanguineo, cpf, contato, consentimento_lgpd, consentimento_em, versao_termo"
   ).single();
   if (error) {
     if (error.code === "23505") {
       throw new ErroAplicacao(409, "CPF_DUPLICADO", "J\xE1 existe um doador cadastrado com este CPF.");
+    }
+    if (error.code === "22001" || error.code === "PGRST204" || error.code === "42703") {
+      throw new ErroAplicacao(
+        503,
+        "MIGRACAO_PENDENTE",
+        "Execute supabase/migration_v4.sql no Supabase para habilitar criptografia de CPF."
+      );
     }
     throw new ErroAplicacao(500, "ERRO_BANCO", "Falha ao cadastrar doador.");
   }
@@ -999,10 +1138,11 @@ async function atualizarDoadorDB(id, dados) {
 }
 async function anonimizarDoadorDB(id) {
   const supabase = obterSupabaseAdmin();
-  const cpfAnonimo = `00000${String(id).padStart(6, "0")}`.slice(-11);
+  const cpfAnonimo = marcadorCpfAnonimizado(id);
   const { data, error } = await supabase.from("doadores").update({
     nome: `Titular Anonimizado #${String(id)}`,
     cpf: cpfAnonimo,
+    cpf_hash: null,
     contato: "anonimizado"
   }).eq("id", id).select("id").maybeSingle();
   if (error) {
@@ -1032,7 +1172,8 @@ var repositorioAuditoriaSupabase = {
       funcionarioId: evento.funcionarioId,
       acao: evento.acao,
       entidade: evento.entidade,
-      entidadeId: evento.entidadeId
+      entidadeId: evento.entidadeId,
+      resumoMudancas: evento.resumoMudancas ?? null
     });
   },
   listar: listarAuditoriaDB
@@ -1116,7 +1257,7 @@ function criarHandlersAuditoria(deps = {}) {
 var handlersAuditoria = criarHandlersAuditoria();
 
 // src/server/middleware/protecao-login.ts
-import { createHash, createHmac as createHmac2 } from "node:crypto";
+import { createHash, createHmac as createHmac3 } from "node:crypto";
 var MAX_TENTATIVAS_CONTA = 5;
 var MAX_TENTATIVAS_IP = 15;
 var JANELA_TENTATIVAS_MS = 15 * 60 * 1e3;
@@ -1138,7 +1279,7 @@ function normalizarIp(ip) {
 }
 function gerarChaveHash(escopo, valorBruto) {
   const segredo = process.env["SESSAO_SEGREDO"] ?? process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  const digest = segredo ? createHmac2("sha256", segredo).update(`${escopo}:${valorBruto}`).digest("hex") : createHash("sha256").update(`hemovida:${escopo}:${valorBruto}`).digest("hex");
+  const digest = segredo ? createHmac3("sha256", segredo).update(`${escopo}:${valorBruto}`).digest("hex") : createHash("sha256").update(`hemovida:${escopo}:${valorBruto}`).digest("hex");
   return `${escopo}:${digest}`;
 }
 function formatarMensagemBloqueio(retryAfterSegundos) {
@@ -1746,6 +1887,67 @@ var BolsaSangue = class {
   }
 };
 
+// src/server/services/auditoria-diff.ts
+var MARCADOR_OMITIDO_LGPD = "[OMITIDO_LGPD]";
+var CAMPOS_PESSOAIS_PADRAO = /* @__PURE__ */ new Set(["nome", "contato", "cpf", "email", "senha"]);
+function valoresIguais(a, b) {
+  if (Object.is(a, b)) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") {
+    return false;
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, idx) => valoresIguais(item, b[idx]));
+  }
+  const regA = a;
+  const regB = b;
+  const chavesA = Object.keys(regA);
+  const chavesB = Object.keys(regB);
+  if (chavesA.length !== chavesB.length) return false;
+  return chavesA.every(
+    (k) => Object.prototype.hasOwnProperty.call(regB, k) && valoresIguais(regA[k], regB[k])
+  );
+}
+function sanitizarValor(campo, valor, camposSensiveis) {
+  if (camposSensiveis.has(campo)) {
+    return valor === null || valor === void 0 ? null : MARCADOR_OMITIDO_LGPD;
+  }
+  if (valor !== null && typeof valor === "object" && !Array.isArray(valor)) {
+    const copia = {};
+    for (const [subChave, subValor] of Object.entries(valor)) {
+      copia[subChave] = sanitizarValor(subChave, subValor, camposSensiveis);
+    }
+    return copia;
+  }
+  return valor;
+}
+function construirResumoMudancas(antes, depois, camposSensiveis = CAMPOS_PESSOAIS_PADRAO) {
+  const chaves = /* @__PURE__ */ new Set([...Object.keys(antes), ...Object.keys(depois)]);
+  const camposAlterados = [];
+  const estadoAntes = {};
+  const estadoDepois = {};
+  for (const campo of chaves) {
+    const valAntes = antes[campo];
+    const valDepois = depois[campo];
+    if (valoresIguais(valAntes, valDepois)) continue;
+    camposAlterados.push(campo);
+    estadoAntes[campo] = sanitizarValor(campo, valAntes, camposSensiveis);
+    estadoDepois[campo] = sanitizarValor(campo, valDepois, camposSensiveis);
+  }
+  if (camposAlterados.length === 0) {
+    return { camposAlterados: [] };
+  }
+  return { camposAlterados, antes: estadoAntes, depois: estadoDepois };
+}
+function construirResumoCriacao(dados, camposSensiveis = CAMPOS_PESSOAIS_PADRAO) {
+  const camposAlterados = Object.keys(dados);
+  const depois = {};
+  for (const campo of camposAlterados) {
+    depois[campo] = sanitizarValor(campo, dados[campo], camposSensiveis);
+  }
+  return { camposAlterados, depois };
+}
+
 // src/server/services/bolsa-service.ts
 function hidratarBolsa(r, volumeMaximoPermitido = 1e3) {
   return comErroDeDominio(
@@ -1877,7 +2079,13 @@ function criarBolsaService(deps) {
         funcionarioId: funcionario.id,
         acao: "REGISTRO_BOLSA",
         entidade: "bolsas_sangue",
-        entidadeId: salva.id
+        entidadeId: salva.id,
+        resumoMudancas: construirResumoCriacao({
+          tipo: salva.tipo,
+          volumeMl: salva.volume_ml,
+          status: salva.status,
+          validade: salva.validade
+        })
       });
       return hidratarBolsa(salva).toDTO(agora(), limites.diasAlertaVencimento);
     },
@@ -1917,7 +2125,11 @@ function criarBolsaService(deps) {
         funcionarioId: funcionario.id,
         acao: "BAIXA_BOLSA_" + motivo.toUpperCase(),
         entidade: "bolsas_sangue",
-        entidadeId: bolsa.id
+        entidadeId: bolsa.id,
+        resumoMudancas: construirResumoMudancas(
+          { status: registro.status, motivoBaixa: registro.motivo_baixa },
+          { status: atualizada.status, motivoBaixa: atualizada.motivo_baixa }
+        )
       });
       return hidratarBolsa(atualizada).toDTO(referencia);
     }
@@ -2055,12 +2267,29 @@ function criarConfiguracaoService(deps) {
         );
       }
       const validado = validarLimitesPayload(entrada);
+      const anterior = await deps.configuracoes.obterLimites();
       const salvo = await deps.configuracoes.salvarLimites(validado, ator.id);
       await deps.auditoria.registrar({
         funcionarioId: ator.id,
         acao: "ATUALIZACAO_LIMITES_ESTOQUE",
         entidade: "configuracoes_estoque",
-        entidadeId: 1
+        entidadeId: 1,
+        resumoMudancas: construirResumoMudancas(
+          {
+            volumeMinimoMl: anterior.volumeMinimoMl,
+            volumeMaximoMl: anterior.volumeMaximoMl,
+            prazoValidadeDias: anterior.prazoValidadeDias,
+            diasAlertaVencimento: anterior.diasAlertaVencimento,
+            minimosPorTipo: anterior.minimosPorTipo
+          },
+          {
+            volumeMinimoMl: salvo.volumeMinimoMl,
+            volumeMaximoMl: salvo.volumeMaximoMl,
+            prazoValidadeDias: salvo.prazoValidadeDias,
+            diasAlertaVencimento: salvo.diasAlertaVencimento,
+            minimosPorTipo: salvo.minimosPorTipo
+          }
+        )
       });
       return salvo;
     }
@@ -2266,7 +2495,12 @@ function criarDoadorService(deps) {
         funcionarioId: funcionario.id,
         acao: "CADASTRO_DOADOR",
         entidade: "doadores",
-        entidadeId: salvo.id
+        entidadeId: salvo.id,
+        resumoMudancas: construirResumoCriacao({
+          tipoSanguineo: salvo.tipo_sanguineo,
+          consentimentoLgpd: salvo.consentimento_lgpd,
+          versaoTermo: salvo.versao_termo
+        })
       });
       return converterDoador(salvo);
     },
@@ -2323,12 +2557,32 @@ function criarDoadorService(deps) {
         funcionarioId: funcionario.id,
         acao: "ATUALIZACAO_DOADOR",
         entidade: "doadores",
-        entidadeId: doadorId
+        entidadeId: doadorId,
+        resumoMudancas: construirResumoMudancas(
+          {
+            nome: existente.nome,
+            contato: existente.contato,
+            tipoSanguineo: existente.tipo_sanguineo
+          },
+          {
+            nome: atualizado.nome,
+            contato: atualizado.contato,
+            tipoSanguineo: atualizado.tipo_sanguineo
+          }
+        )
       });
       return converterDoador(atualizado);
     },
-    async exportarDadosDoador(doadorId, funcionario) {
+    async exportarDadosDoador(doadorId, funcionario, opcoes = {}) {
       exigirPermissao2(funcionario, "doadores:lgpd");
+      const incluirCompletos = opcoes.completo === true;
+      if (incluirCompletos && !funcionario.podeExecutar("doadores:exportar_completo")) {
+        throw new ErroAplicacao(
+          403,
+          "ACESSO_NEGADO",
+          "Apenas administradores podem consultar dados pessoais completos sem m\xE1scara."
+        );
+      }
       if (!Number.isSafeInteger(doadorId) || doadorId <= 0) {
         throw new ErroAplicacao(400, "ID_INVALIDO", "Identificador do doador inv\xE1lido.");
       }
@@ -2341,14 +2595,18 @@ function criarDoadorService(deps) {
         funcionarioId: funcionario.id,
         acao: "LGPD_EXPORTACAO_TITULAR",
         entidade: "doadores",
-        entidadeId: doadorId
+        entidadeId: doadorId,
+        resumoMudancas: construirResumoCriacao({
+          escopoExportacao: incluirCompletos ? "dados_completos" : "dados_mascarados"
+        })
       });
+      const cpfMascarado = converterDoador(doador).cpfMascarado;
       return {
         exportadoEm: (/* @__PURE__ */ new Date()).toISOString(),
         titular: {
           id: doador.id,
           nome: doador.nome,
-          cpf: doador.anonimizado ? null : doador.cpf,
+          cpf: doador.anonimizado ? null : incluirCompletos ? doador.cpf : cpfMascarado,
           tipoSanguineo: doador.tipo_sanguineo,
           contato: doador.anonimizado ? null : doador.contato,
           consentimentoLgpd: doador.consentimento_lgpd,
@@ -2364,6 +2622,7 @@ function criarDoadorService(deps) {
       if (!Number.isSafeInteger(doadorId) || doadorId <= 0) {
         throw new ErroAplicacao(400, "ID_INVALIDO", "Identificador do doador inv\xE1lido.");
       }
+      const anterior = await deps.doadores.buscarPorId(doadorId);
       const ok = await deps.doadores.anonimizar(doadorId);
       if (!ok) {
         throw new ErroAplicacao(404, "DOADOR_NAO_ENCONTRADO", "Doador n\xE3o encontrado.");
@@ -2372,7 +2631,16 @@ function criarDoadorService(deps) {
         funcionarioId: funcionario.id,
         acao: "LGPD_ANONIMIZACAO_TITULAR",
         entidade: "doadores",
-        entidadeId: doadorId
+        entidadeId: doadorId,
+        resumoMudancas: construirResumoMudancas(
+          {
+            anonimizado: anterior?.anonimizado ?? false,
+            nome: "anterior",
+            cpf: "anterior",
+            contato: "anterior"
+          },
+          { anonimizado: true, nome: null, cpf: null, contato: null }
+        )
       });
       return {
         mensagem: "Dados identific\xE1veis do titular anonimizados; a preserva\xE7\xE3o de registros depende das obriga\xE7\xF5es legais de hemoterapia."
@@ -2410,11 +2678,12 @@ function criarHandlersDoadores(deps = {}) {
     const doador = await service.atualizarDoador(id, corpo, funcionario);
     return json({ doador }, 200);
   };
-  const exportarDados = async ({ req, params }) => {
+  const exportarDados = async ({ req, params, url }) => {
     const funcionario = await autenticarRequisicao(req, deps.validadorSessao);
     exigirPerfis(funcionario, ["admin", "gestor"]);
     const id = validarIdPositivo(params["id"], "id");
-    const dados = await service.exportarDadosDoador(id, funcionario);
+    const completo = url.searchParams.get("completo") === "1";
+    const dados = await service.exportarDadosDoador(id, funcionario, { completo });
     return json(dados, 200);
   };
   const eliminarDados = async ({ req, params }) => {
@@ -2670,7 +2939,11 @@ function criarFuncionarioService(deps) {
           funcionarioId: ator.id,
           acao: "CADASTRO_FUNCIONARIO",
           entidade: "funcionarios",
-          entidadeId: salvo.id
+          entidadeId: salvo.id,
+          resumoMudancas: construirResumoCriacao({
+            perfil: salvo.perfil,
+            ativo: salvo.ativo
+          })
         });
         return paraPublicoDTO({ ...salvo, email: salvo.email ?? dto.email });
       } catch (erro2) {
@@ -2717,7 +2990,19 @@ function criarFuncionarioService(deps) {
         funcionarioId: ator.id,
         acao: "ATUALIZACAO_FUNCIONARIO",
         entidade: "funcionarios",
-        entidadeId: id
+        entidadeId: id,
+        resumoMudancas: construirResumoMudancas(
+          {
+            nome: existente.nome,
+            contato: existente.contato,
+            perfil: existente.perfil
+          },
+          {
+            nome: atualizado.nome,
+            contato: atualizado.contato,
+            perfil: atualizado.perfil
+          }
+        )
       });
       return paraPublicoDTO(atualizado);
     },
@@ -2738,6 +3023,10 @@ function criarFuncionarioService(deps) {
           "Voc\xEA n\xE3o pode desativar a pr\xF3pria conta de administrador."
         );
       }
+      const anterior = await deps.funcionarios.buscarPorId(id);
+      if (!anterior) {
+        throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcion\xE1rio n\xE3o encontrado.");
+      }
       const atualizado = await deps.funcionarios.atualizarAtivo(id, ativo);
       if (!atualizado) {
         throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcion\xE1rio n\xE3o encontrado.");
@@ -2746,7 +3035,11 @@ function criarFuncionarioService(deps) {
         funcionarioId: ator.id,
         acao: "ALTERACAO_STATUS_FUNCIONARIO",
         entidade: "funcionarios",
-        entidadeId: id
+        entidadeId: id,
+        resumoMudancas: construirResumoMudancas(
+          { ativo: anterior.ativo },
+          { ativo: atualizado.ativo }
+        )
       });
       return paraPublicoDTO(atualizado);
     }

@@ -7,6 +7,7 @@ import type {
 } from "../../shared/tipos.ts";
 import { comErroDeDominio, ErroAplicacao } from "../middleware/erros.ts";
 import { validarIdPositivo } from "../middleware/validacao.ts";
+import { construirResumoCriacao, construirResumoMudancas } from "./auditoria-diff.ts";
 import type {
   FuncionarioRegistroDB,
   RepositorioAuditoria,
@@ -177,6 +178,10 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
           acao: "CADASTRO_FUNCIONARIO",
           entidade: "funcionarios",
           entidadeId: salvo.id,
+          resumoMudancas: construirResumoCriacao({
+            perfil: salvo.perfil,
+            ativo: salvo.ativo,
+          }),
         });
         return paraPublicoDTO({ ...salvo, email: salvo.email ?? dto.email });
       } catch (erro) {
@@ -236,6 +241,18 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
         acao: "ATUALIZACAO_FUNCIONARIO",
         entidade: "funcionarios",
         entidadeId: id,
+        resumoMudancas: construirResumoMudancas(
+          {
+            nome: existente.nome,
+            contato: existente.contato,
+            perfil: existente.perfil,
+          },
+          {
+            nome: atualizado.nome,
+            contato: atualizado.contato,
+            perfil: atualizado.perfil,
+          },
+        ),
       });
       return paraPublicoDTO(atualizado);
     },
@@ -262,6 +279,10 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
         );
       }
 
+      const anterior = await deps.funcionarios.buscarPorId(id);
+      if (!anterior) {
+        throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcionário não encontrado.");
+      }
       const atualizado = await deps.funcionarios.atualizarAtivo(id, ativo);
       if (!atualizado) {
         throw new ErroAplicacao(404, "FUNCIONARIO_NAO_ENCONTRADO", "Funcionário não encontrado.");
@@ -271,6 +292,10 @@ export function criarFuncionarioService(deps: DependenciasFuncionarioService) {
         acao: "ALTERACAO_STATUS_FUNCIONARIO",
         entidade: "funcionarios",
         entidadeId: id,
+        resumoMudancas: construirResumoMudancas(
+          { ativo: anterior.ativo },
+          { ativo: atualizado.ativo },
+        ),
       });
       return paraPublicoDTO(atualizado);
     },

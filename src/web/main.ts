@@ -47,6 +47,7 @@ import {
 import {
   formatarCodigoBolsa,
   formatarDataBr,
+  formatarResumoMudancas,
   gerarNotificacoesEstoque,
   inicializarBotaoTema,
   ITENS_POR_PAGINA,
@@ -1214,6 +1215,7 @@ function atualizarTabelaAuditoria(): void {
       r.funcionarioNome ?? "",
       r.funcionarioPerfil ?? "",
       r.entidadeId !== null ? String(r.entidadeId) : "",
+      formatarResumoMudancas(r.resumoMudancas),
     ]
       .join(" ")
       .toLowerCase();

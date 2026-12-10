@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS public.funcionarios (
   id SERIAL PRIMARY KEY,
   auth_user_id UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE RESTRICT,
   nome VARCHAR(120) NOT NULL,
-  cpf VARCHAR(11) NOT NULL UNIQUE,
+  cpf VARCHAR(180) NOT NULL,
+  cpf_hash VARCHAR(64) UNIQUE,
   contato VARCHAR(120) NOT NULL,
   perfil VARCHAR(20) NOT NULL CHECK (perfil IN ('admin', 'coletor', 'estoquista', 'gestor')),
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
@@ -15,7 +16,8 @@ CREATE TABLE IF NOT EXISTS public.doadores (
   tipo_sanguineo VARCHAR(3) NOT NULL CHECK (
     tipo_sanguineo IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')
   ),
-  cpf VARCHAR(11) NOT NULL UNIQUE,
+  cpf VARCHAR(180) NOT NULL,
+  cpf_hash VARCHAR(64) UNIQUE,
   contato VARCHAR(120) NOT NULL,
   consentimento_lgpd BOOLEAN NOT NULL CHECK (consentimento_lgpd = TRUE),
   consentimento_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -48,6 +50,7 @@ CREATE TABLE IF NOT EXISTS public.auditoria (
   acao VARCHAR(60) NOT NULL,
   entidade VARCHAR(40) NOT NULL,
   entidade_id INTEGER NULL,
+  resumo_mudancas JSONB NULL,
   criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
