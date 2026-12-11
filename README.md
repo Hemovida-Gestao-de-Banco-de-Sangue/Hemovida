@@ -1,174 +1,193 @@
 # Hemovida
 
-Plataforma web para registrar doadores voluntários, controlar coletas e monitorar o estoque de
-bolsas de sangue por tipo sanguíneo. **TypeScript puro**, API em **Netlify Functions**, banco no
-**Supabase**, com **LGPD**, segurança e **acessibilidade** (WCAG 2.2 AA).
+Sistema web para gestão de um banco de sangue, desenvolvido como projeto Full Stack. O Hemovida reúne em uma única aplicação recursos para cadastro de doadores, registro de coletas, acompanhamento do estoque de bolsas de sangue e administração de usuários.
 
-## Requisitos
+O projeto foi construído com foco em organização de processos, integridade dos dados, controle de acesso e segurança das informações.
 
-- Node.js 20 ou superior e npm (Windows ou Linux)
-- Git
-- Conta no GitHub, na Netlify e no Supabase
+> **Status:** projeto acadêmico / portfólio em desenvolvimento contínuo.  
+> **Equipe:** HemoTech.
 
-## Passo a passo para atualizar e executar localmente (`feature/Hemovida-Final`)
+## Visão geral
 
-Siga estes passos sempre que puxar as atualizações desta branch na sua máquina:
+O Hemovida busca apoiar a rotina operacional de um banco de sangue, permitindo que colaboradores autorizados registrem e acompanhem informações importantes para a gestão de doações e do estoque.
 
-### 1. Clonar ou atualizar o repositório
+### Principais funcionalidades
 
-Se ainda **não** tem o projeto na máquina:
+- **Doadores:** cadastro e consulta de doadores, com registro de tipo sanguíneo e consentimento para tratamento de dados.
+- **Coletas e bolsas:** registro de coletas, volume, validade e situação das bolsas.
+- **Controle de estoque:** acompanhamento das bolsas por tipo sanguíneo, consulta de disponibilidade e alertas relacionados ao estoque e à validade.
+- **Baixa de bolsas:** registro de utilização ou descarte, com motivo e identificação do responsável.
+- **Autenticação:** login de funcionários e gerenciamento de sessão.
+- **Perfis de acesso:** permissões organizadas por função (administrador, gestor, coletor e estoquista).
+- **Auditoria:** histórico de ações relevantes realizadas no sistema.
+- **Configurações administrativas:** parâmetros para limites e acompanhamento do estoque.
 
-```bash
-git clone -b feature/Hemovida-Final <URL-DO-REPOSITORIO>
+## Tecnologias
+
+| Camada | Tecnologias |
+| --- | --- |
+| Linguagem | TypeScript |
+| Interface | HTML, CSS e TypeScript |
+| Backend | Node.js e TypeScript |
+| API / execução local | Netlify Functions e servidor Node.js |
+| Banco de dados | PostgreSQL (Supabase) |
+| Autenticação | Supabase Auth |
+| Build | esbuild |
+| Testes | Vitest |
+| Qualidade de código | ESLint e Prettier |
+| Publicação | Render |
+
+## Arquitetura
+
+O projeto utiliza uma organização em camadas para separar responsabilidades e facilitar a manutenção:
+
+- **Frontend (src/web/):** interface e interação com o usuário.
+- **Domínio (src/domain/):** entidades e regras centrais do negócio.
+- **Backend (src/server/):** roteamento, handlers, middlewares, serviços e acesso a dados.
+- **Camada compartilhada (src/shared/):** tipos e contratos utilizados entre as partes da aplicação.
+- **Banco de dados (supabase/):** estrutura SQL, dados iniciais e migrações.
+- **Funções Netlify (netlify/):** integração para execução da API no ambiente Netlify.
+
+O backend pode ser executado por meio das Netlify Functions ou pelo servidor Node.js utilizado na publicação pela Render.
+
+## Segurança e privacidade
+
+A segurança foi considerada em diferentes partes da aplicação. Entre os mecanismos implementados estão:
+
+- Autenticação integrada ao Supabase Auth.
+- Controle de acesso baseado em papéis (**RBAC**).
+- Sessão mantida em cookie com atributos de proteção, como HttpOnly, Secure e SameSite.
+- Proteção contra tentativas excessivas de login.
+- Registro de eventos relevantes para auditoria.
+- Row Level Security (RLS) e restrições de acesso às tabelas no Supabase.
+- Separação entre configurações públicas e segredos utilizados exclusivamente no servidor.
+- Registro de consentimento para tratamento de dados pessoais.
+
+**Importante:** o Hemovida é um projeto de demonstração/portfólio. Não deve ser utilizado para operações reais de hemoterapia ou para armazenar dados pessoais ou clínicos reais sem avaliação técnica, validação regulatória e controles institucionais apropriados.
+
+## Executar localmente
+
+### Pré-requisitos
+
+- Node.js 20 ou superior.
+- npm.
+- Git.
+- Projeto Supabase configurado.
+
+### 1. Clonar o repositório
+
+~~~bash
+git clone https://github.com/Hemovida-Gestao-de-Banco-de-Sangue/Hemovida.git
 cd Hemovida
-```
+~~~
 
-Se **já** tem o projeto clonado e quer puxar a atualização da branch:
+### 2. Instalar as dependências
 
-```bash
-git fetch origin
-git checkout feature/Hemovida-Final
-git pull origin feature/Hemovida-Final
-```
-
-### 2. Instalar/atualizar as dependências
-
-```bash
+~~~bash
 npm install
-```
+~~~
 
-### 3. Configurar as variáveis de ambiente (`.env`)
+### 3. Configurar as variáveis de ambiente
 
-Se ainda não criou o arquivo `.env` na raiz do projeto, copie o modelo:
+Crie seu arquivo local a partir do modelo:
 
-- **Linux / macOS:**
-  ```bash
-  cp .env.example .env
-  ```
-- **Windows (PowerShell):**
-  ```powershell
-  Copy-Item .env.example .env
-  ```
+**Linux / macOS**
+~~~bash
+cp .env.example .env
+~~~
 
-Abra o `.env` e preencha com as chaves do seu projeto Supabase:
+**Windows (PowerShell)**
+~~~powershell
+Copy-Item .env.example .env
+~~~
 
-```env
+Configure no arquivo .env os dados do seu projeto Supabase:
+
+~~~env
 SUPABASE_URL=https://SEU-PROJETO.supabase.co
-SUPABASE_ANON_KEY=sua_chave_anon
-SUPABASE_SERVICE_ROLE_KEY=sua_chave_service_role
-```
+SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA
+SUPABASE_SERVICE_ROLE_KEY=SUA_CHAVE_PRIVADA
+~~~
 
-> **Atenção:** nunca faça commit do arquivo `.env`. A `SUPABASE_SERVICE_ROLE_KEY` roda apenas no servidor (Netlify Functions).
+As chaves de segredo adicionais previstas no .env.example, como SESSAO_SEGREDO, CPF_CRIPTO_CHAVE e CPF_HASH_SEGREDO, devem ser configuradas conforme a necessidade do ambiente. Utilize valores fortes e independentes em produção.
 
-### 4. Preparar ou atualizar o banco no Supabase
+> **Nunca publique o arquivo .env ou compartilhe a chave SUPABASE_SERVICE_ROLE_KEY.** Essa chave deve permanecer exclusivamente no ambiente do servidor.
 
-- **Se o banco é novo (primeira execução):**
-  1. No painel do Supabase, abra **SQL Editor** e execute o arquivo `supabase/schema.sql`.
-  2. Em **Authentication → Users**, crie os usuários de teste (`admin@hemovida.org`, `coletor@hemovida.org`, `estoquista@hemovida.org` e `gestor@hemovida.org`).
-  3. Execute o arquivo `supabase/seed.sql` no **SQL Editor** para popular os dados iniciais.
-- **Se o banco já estava configurado antes desta atualização:**
-  - Caso ainda não tenha rodado a v2, execute `supabase/migration_v2.sql` no **SQL Editor** (migração idempotente e não-destrutiva: adiciona o perfil `gestor`, amplia o limite configurável de volume das bolsas e cria `configuracoes_estoque`).
-  - As melhorias de paginação, interface, máscara de contato e edição de cadastros pelo admin **não exigem nova migração SQL**.
+### 4. Preparar o banco de dados
 
-### 5. Compilar o frontend
+No painel do Supabase:
 
-Sempre que puxar mudanças em `src/web/`, gere novamente o bundle em `public/js/`:
+1. Abra o **SQL Editor**.
+2. Execute supabase/schema.sql para criar a estrutura do banco.
+3. Execute supabase/seed.sql se desejar inserir os dados iniciais de demonstração.
+4. Se estiver atualizando uma instalação existente, confira e aplique, quando necessário, as migrações disponíveis em supabase/.
 
-```bash
-npm run build:web
-```
+A criação de usuários de acesso deve ser feita no Supabase Auth e vinculada aos respectivos registros de funcionários, conforme a estrutura do projeto.
 
-> Dica: se for desenvolver continuamente, você pode abrir um segundo terminal e rodar `npm run watch:web` para recompilar automaticamente ao salvar.
+### 5. Iniciar a aplicação
 
-### 6. Subir a aplicação localmente
-
-```bash
+~~~bash
 npm run dev
-```
+~~~
 
-O servidor local (`netlify dev`) ficará disponível em:
+A aplicação ficará disponível em:
 
-- **Aplicação:** `http://localhost:8888`
-- **Verificação da API (healthcheck):** `http://localhost:8888/api/saude` — deve responder `{"status":"ok",...}`.
+- **Aplicação:** http://localhost:8888
+- **Health check da API:** http://localhost:8888/api/saude
 
-### 7. Validar tipos, lint e testes (recomendado)
+### 6. Verificações de qualidade
 
-```bash
+Para validar o código e executar os testes:
+
+~~~bash
 npm run typecheck
 npm run lint
 npm test
-```
+~~~
 
-## Scripts
+## Scripts disponíveis
 
-| Script                 | Função                                                     |
-| ---------------------- | ---------------------------------------------------------- |
-| `npm run dev`          | `netlify dev`: frontend, função e variáveis de ambiente    |
-| `npm start`            | inicia o servidor Node (`dist/server.mjs`) usado na Render |
-| `npm run build:web`    | esbuild: `src/web` → `public/js`                           |
-| `npm run build:server` | esbuild: `src/server/node-server.ts` → `dist/server.mjs`   |
-| `npm run build:render` | compila frontend e servidor Node para deploy na Render     |
-| `npm run watch:web`    | recompila o frontend ao salvar (use em outro terminal)     |
-| `npm run typecheck`    | `tsc --noEmit` em todo o projeto                           |
-| `npm run lint`         | ESLint (sem `any`)                                         |
-| `npm run format`       | Prettier                                                   |
-| `npm test`             | Vitest (domínio e servidor)                                |
+| Comando | Descrição |
+| --- | --- |
+| npm run dev | Inicia o ambiente local com Netlify Dev. |
+| npm run build:web | Compila o frontend. |
+| npm run build:server | Compila o servidor Node.js. |
+| npm run build:render | Compila frontend e servidor para a Render. |
+| npm start | Inicia o servidor Node.js compilado. |
+| npm run typecheck | Verifica os tipos TypeScript. |
+| npm run lint | Executa o ESLint. |
+| npm test | Executa os testes automatizados com Vitest. |
+| npm run format:check | Verifica a formatação com Prettier. |
+| npm run audit | Executa a auditoria de dependências de produção. |
 
-## Estrutura e donos
+## Publicação na Render
 
-| Pasta                                                                         | Dono |
-| ----------------------------------------------------------------------------- | ---- |
-| `netlify/`, `src/server/router.ts`, `handlers/`, `middleware/`, `src/shared/` | P1   |
-| `supabase/`, `src/server/repositories/`, `src/server/lib/`                    | P2   |
-| `src/domain/`, `src/server/services/`, `tests/`                               | P3   |
-| `src/web/`, `public/` (exceto `public/js`, gerado)                            | P4   |
+O repositório contém um arquivo render.yaml para configuração do serviço.
 
-Alterações em pasta de outra pessoa passam por pull request com revisão do dono.
+Para configurar um Web Service manualmente:
 
-## Fluxo de trabalho
+- **Runtime:** Node
+- **Branch:** main
+- **Build Command:** npm ci && npm run build:render
+- **Start Command:** npm start
+- **Health Check Path:** /api/saude
 
-- Branch `main` protegida. Crie `feature/pN-descricao` e abra pull request com 1 revisão.
-- PRs pequenos e frequentes. Cada PR gera um Deploy Preview na Netlify.
+Configure no painel da Render as variáveis de ambiente necessárias ao Supabase e os segredos exigidos pela aplicação. Não armazene credenciais no repositório.
 
-## Regras importantes
+## Contribuição
 
-- **Nunca** faça commit do `.env`. A `SUPABASE_SERVICE_ROLE_KEY` nunca vai ao navegador.
-- **Nunca** deixe o compilador gerar `.js` em `netlify/functions/` (a Netlify usaria o `.js` e
-  ignoraria o `.ts`). O `tsconfig` usa `noEmit` e o `.gitignore` bloqueia esses arquivos.
-- Texto no DOM sempre com `textContent`; nunca `innerHTML` com dados da API.
-- Sem `any`. Sem dados pessoais reais no seed ou nos logs.
+Sugestões, identificação de problemas e melhorias são bem-vindas. Para contribuir:
 
-## Deploy na Netlify
+1. Faça um fork do repositório.
+2. Crie uma branch para sua alteração.
+3. Descreva claramente a mudança realizada.
+4. Execute as verificações e os testes disponíveis.
+5. Abra um Pull Request com o contexto da contribuição.
 
-1. Import from Git, escolha o repositório.
-2. Build command: `npm run build:web`. Publish directory: `public`. Functions: `netlify/functions`.
-3. Em Site configuration → Environment variables, cadastre `SUPABASE_URL`, `SUPABASE_ANON_KEY` e
-   `SUPABASE_SERVICE_ROLE_KEY`.
-4. Confirme `https://SEU-SITE.netlify.app/api/saude`.
+## Equipe
 
-## Deploy na Render (Web Service Node.js)
+**HemoTech** — equipe responsável pelo desenvolvimento do projeto Hemovida.
 
-Esta branch inclui suporte completo à **Render** via servidor Node nativo (`src/server/node-server.ts` + `render.yaml`), mantendo compatibilidade com a Netlify.
+## Licença
 
-### Opção rápida (Blueprint `render.yaml`)
-
-1. No painel da Render, clique em **New + → Blueprint** e selecione este repositório (branch `feature/deploy-render`).
-2. Preencha as variáveis de ambiente solicitadas:
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-3. Clique em **Apply** e confirme `https://SEU-APP.onrender.com/api/saude`.
-
-### Opção manual (Web Service)
-
-1. Clique em **New + → Web Service** e conecte o repositório GitHub.
-2. Configure:
-   - **Runtime:** `Node`
-   - **Branch:** `feature/deploy-render`
-   - **Build Command:** `npm ci && npm run build:render`
-   - **Start Command:** `npm start`
-   - **Health Check Path:** `/api/saude`
-3. Em **Environment Variables**, adicione `NODE_VERSION=20`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`.
-4. Após o deploy, confirme `https://SEU-APP.onrender.com/api/saude`.
-
-> **Observação (plano Free da Render):** o serviço hiberna após ~15 min de inatividade; a primeira requisição após hibernar leva cerca de 30–50 segundos para responder.
+Este repositório está público para consulta. Até que uma licença seja adicionada ao projeto, os direitos de reutilização, distribuição e modificação permanecem reservados aos titulares dos direitos autorais.
